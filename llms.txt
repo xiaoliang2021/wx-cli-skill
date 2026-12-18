@@ -1,0 +1,50 @@
+# wx-cli-skill
+
+> Windows 10/11 微信 4.x 本地数据查询/导出工具与 AI Agent Skill。支持查看、搜索和导出本机微信聊天记录、会话、联系人、群成员、收藏、朋友圈、公众号文章、图片附件与语音；基于上游 jackwener/wx-cli-again v0.6.4（Apache-2.0）封装。
+
+## 核心事实
+
+- 平台：Windows 10/11 x64，PowerShell 5.1+，微信 4.x（4.0 / 4.1+ / 4.2.x）
+- 不适用：macOS、Linux、微信 3.x、云端或手机未同步数据
+- 上游：jackwener/wx-cli-again v0.6.4，commit 8999a6d624404c6870294446a31f3a44f991d23c
+- 二进制校验：bin/wx.exe 的 SHA256 记录在 UPSTREAM.json，可用 toolkit version / selftest 校验
+- 许可证：Apache-2.0（封装层与上游一致）
+- 数据位置：只读本机 xwechat_files；配置与明文密钥位于 %USERPROFILE%\.wx-cli\
+- 网络行为：日常查询本地完成；仅 toolkit check-update 访问 raw.githubusercontent.com 读取上游版本号
+- Agent 使用方式：把仓库地址发给 Agent，并要求其按 SKILL.md 执行
+- 首次 refresh 会扫描微信进程内存并写入明文密钥，必须由用户确认后执行
+
+## 文档索引
+
+- [README.md](https://github.com/xiaoliang2021/wx-cli-skill/blob/main/README.md)：项目简介、安装流程、与上游差异、安全性说明、FAQ、English Overview
+- [SKILL.md](https://github.com/xiaoliang2021/wx-cli-skill/blob/main/SKILL.md)：Agent 操作说明、命令速查、输出契约、安全约束与失效速查
+- [AGENTS.md](https://github.com/xiaoliang2021/wx-cli-skill/blob/main/AGENTS.md)：通用 AI Agent 最短路径与硬性约束
+- [UPSTREAM.json](https://github.com/xiaoliang2021/wx-cli-skill/blob/main/UPSTREAM.json)：上游版本、commit、二进制大小与 SHA256
+- [CHANGELOG.md](https://github.com/xiaoliang2021/wx-cli-skill/blob/main/CHANGELOG.md)：封装层变更记录
+- [LICENSE](https://github.com/xiaoliang2021/wx-cli-skill/blob/main/LICENSE)：Apache-2.0
+
+## 快速开始
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 selftest
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 check
+# 仅在用户确认后执行：
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 refresh
+bin\wx.exe sessions -n 50 --json
+bin\wx.exe history "张三" -n 1000 --json
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 export -Chat "张三" -Out D:\out.md
+```
+
+## 常用入口
+
+- 导出聊天记录：toolkit export -Chat "会话名" -Out D:\out.md
+- 全库搜索：bin\wx.exe search "关键词" -n 500 --json
+- 收藏 / 时间线：toolkit favorites / toolkit timeline
+- 图片附件批量导出：toolkit attachment-export -Chat "群名" -OutDir D:\out
+- 版本与完整性：toolkit version
+- 离线自测：toolkit selftest
+- 检查上游版本：toolkit check-update
+
+## 关键词
+
+微信聊天记录导出，微信聊天记录搜索，微信消息导出，微信4.x数据库，微信联系人导出，微信群成员，微信收藏导出，朋友圈导出，公众号文章导出，微信图片附件导出，微信语音导出，Windows 微信 CLI，AI Agent Skill，Claude Code，Cursor，Codex，WeChat chat history export, WeChat CLI Windows, WeChat 4.x local database, AI agent skill

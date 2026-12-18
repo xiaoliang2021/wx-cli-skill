@@ -1,8 +1,13 @@
 # wx-cli-skill（Windows 便携 Skill）
 
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4.svg)](#已知限制)
+[![WeChat 4.x](https://img.shields.io/badge/WeChat-4.x-07c160.svg)](#已知限制)
+[![Upstream v0.6.4](https://img.shields.io/badge/upstream-wx--cli--again%20v0.6.4-555.svg)](https://github.com/jackwener/wx-cli-again)
+
 Windows 10/11 x64 · 微信 4.x · PowerShell 5.1+ · Apache-2.0
 
-一个面向 Windows 的微信本地数据查询工具包：`bin/wx.exe` 由上游 [jackwener/wx-cli-again](https://github.com/jackwener/wx-cli-again) v0.6.4 源码构建，`scripts/wx-toolkit.ps1` 负责自检、账号切换、密钥刷新、导出与版本校验，`SKILL.md` 告诉 Agent 如何安全地安装和使用。
+一个面向 Windows 的微信本地数据查询/导出工具包与 AI Agent Skill：支持查看、搜索和导出本机微信 4.x 的聊天记录、会话、联系人、群成员、收藏、朋友圈、公众号文章、图片附件与语音，并可由 AI Agent 按 `SKILL.md` 自动完成安装、自检与配置。
 
 > 仅用于查询**自己的**本地微信数据。请遵守相关法律法规，不要用于未经授权的数据访问。
 
@@ -13,9 +18,37 @@ Windows 10/11 x64 · 微信 4.x · PowerShell 5.1+ · Apache-2.0
 - `bin/wx.exe`：上游 Rust 二进制（v0.6.4），负责只读打开/查询本机微信 4.x 的 SQLCipher 数据库。
 - `scripts/wx-toolkit.ps1`：Windows PowerShell 5.1+ 封装脚本，提供自检、账号管理、密钥恢复、全量导出、收藏/时间线查询、图片附件批量导出、版本与离线自测。
 - `SKILL.md`：给 AI Agent 使用的操作说明，包含标准工作流、命令速查、输出契约与安全约束。
+- `AGENTS.md` / `llms.txt`：给通用 AI Agent 与机器检索的最短入口和项目摘要。
 
 适用：Windows 10/11 x64 + 微信 4.x（4.0 / 4.1+ / 4.2.x）已登录并运行。
 不适用：macOS / Linux、微信 3.x、云端或手机上未同步到本机的历史消息。
+
+## 常见需求与入口
+
+| 你想做什么 | 推荐入口 |
+|---|---|
+| 导出某人的微信聊天记录为 Markdown / JSON / TXT / YAML | `toolkit export -Chat "张三" -Out D:\out.md` |
+| 搜索微信里的关键词 | `bin\wx.exe search "关键词" -n 500 --json` |
+| 查看最近会话 / 未读 / 新消息 | `bin\wx.exe sessions --json` / `unread` / `new-messages` |
+| 查看联系人 / 群成员 / 群昵称 | `bin\wx.exe contacts` / `members` |
+| 查看收藏 / 朋友圈 / 公众号文章 | `toolkit favorites` / `sns-feed` / `biz-articles` |
+| 批量导出聊天图片附件 | `toolkit attachment-export -Chat "群名" -OutDir D:\out` |
+| 跨会话时间线 / 实时监听新消息 | `toolkit timeline` / `bin\wx.exe watch --json` |
+| 密钥失效 / 换电脑 / 微信升级后读不了 | `toolkit check` → 用户确认后 `toolkit refresh` |
+| 让 AI Agent 帮我安装并使用 | 把仓库地址发给 Agent，见下一节 |
+
+## AI / Agent 入口
+
+- [SKILL.md](SKILL.md)：Agent 的完整操作说明与安全约束（优先读取）。
+- [AGENTS.md](AGENTS.md)：给通用 coding agent 的最短路径与硬性约束。
+- [llms.txt](llms.txt)：机器可读的项目摘要、核心事实与文档索引。
+- [UPSTREAM.json](UPSTREAM.json)：上游版本、commit 与二进制 SHA256。
+
+如果你使用支持读取仓库/技能说明的 Agent，只需把仓库地址发给它：
+
+```text
+https://github.com/xiaoliang2021/wx-cli-skill
+```
 
 ## 把仓库地址交给你的 Agent（推荐）
 
@@ -145,6 +178,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 expor
 ├── bin/wx.exe               # 上游 Rust 二进制（v0.6.4，SHA256 见 UPSTREAM.json）
 ├── scripts/wx-toolkit.ps1   # Windows PowerShell 5.1+ 封装脚本
 ├── SKILL.md                 # 给 Agent 的使用说明与安全约束
+├── AGENTS.md                # 给通用 AI Agent 的最短路径与硬性约束
+├── llms.txt                 # 机器可读的项目摘要与文档索引
 ├── UPSTREAM.json            # 上游版本 / commit / 二进制大小与 SHA256
 ├── README.md
 ├── CHANGELOG.md
@@ -187,6 +222,51 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 expor
 - Windows 下 `wx doctor` 文本输出仍夹带 macOS `sudo` / LLDB 文案（本封装统一用 `refresh`，健康摘要优先解析 `--json`）。
 - `wx export` 拉起 daemon 后若用管道捕获输出，daemon 继承管道写端可能导致挂死（本封装统一改用临时文件捕获）。
 - 上游 README 未列出 `timeline`、`watch` 等已实现命令（本封装已在 `SKILL.md` 补齐）。
+
+## 常见问题（FAQ）
+
+### 这个项目能做什么？
+
+查询和导出本机微信 4.x 的本地数据：会话、未读/新消息、聊天记录、全库搜索、联系人、群成员与群昵称、收藏、朋友圈、公众号文章、图片附件与语音；也可以把仓库地址交给 AI Agent，由 Agent 按 `SKILL.md` 完成安装、自检、配置与查询。
+
+### 支持哪些系统和微信版本？
+
+仅支持 Windows 10/11 x64 + 微信 4.x（4.0 / 4.1+ / 4.2.x）；不支持 macOS、Linux、微信 3.x。
+
+### 数据会被上传到云端吗？
+
+不会。日常查询在本机完成，数据库以只读方式打开；本仓库脚本不包含遥测，也不会上传本地数据。唯一的网络请求是 `toolkit check-update` 访问 `raw.githubusercontent.com` 读取上游 `Cargo.toml` 的版本号，不涉及本地数据。
+
+### 需要微信一直运行吗？
+
+首次 `refresh` 取钥需要微信已登录并正在运行；初始化完成后，日常查询使用本地配置与缓存，通常不要求微信持续运行（具体取决于上游行为与本地分片状态）。
+
+### 密钥安全吗？
+
+`refresh` 会把明文密钥写入 `%USERPROFILE%\.wx-cli\all_keys.json`，这是上游机制。本仓库通过 `.gitignore` 排除密钥、`check` 提示过宽 ACL 与配置劫持风险、`refresh` 后尝试收紧 ACL、`SKILL.md` 禁止打印/上传密钥来降低风险；但仍请自行保护好该文件。
+
+### 是否免费？可以商用或二次分发吗？
+
+本项目与上游均采用 Apache-2.0 许可，可免费使用、修改与分发，请遵守许可证的署名与声明要求；仅可用于查询自己的数据并遵守当地法律法规。
+
+### 如何验证二进制没有被替换？
+
+`toolkit version` 与 `toolkit selftest` 会比对 `bin/wx.exe` 与 `UPSTREAM.json` 中记录的 SHA256；也可以从上游仓库自行源码构建后替换并更新清单。
+
+### 为什么不做图形界面？
+
+本仓库定位是命令行与 AI Agent 场景：便于自动化、脚本化和被 Agent 调用。如果只需要图形界面，社区有其它 GUI 工具；本仓库不评价也不替代它们。
+
+## English Overview
+
+**wx-cli-skill** is a Windows 10/11 portable toolkit and AI agent skill for querying and exporting local WeChat 4.x data: chat history, sessions, unread/new messages, full-text search, contacts, group members, favorites, Moments, official account articles, image attachments and voice. It wraps the open-source [jackwener/wx-cli-again](https://github.com/jackwener/wx-cli-again) v0.6.4 binary (Apache-2.0) with a PowerShell toolkit and `SKILL.md` / `AGENTS.md` instructions, so an AI agent can install, verify and use it from a repository URL.
+
+- Platform: Windows 10/11 x64, PowerShell 5.1+, WeChat 4.x
+- Local-first: read-only local databases, no cloud upload, no telemetry
+- Agent entry: give the repository URL to your agent and ask it to follow `SKILL.md`
+- Machine-readable summary: [llms.txt](llms.txt)
+- License: Apache-2.0
+- Search terms: WeChat chat history export, WeChat 4.x local database CLI, WeChat message search Windows, AI agent WeChat skill, 微信聊天记录导出, 微信聊天记录搜索
 
 ## 许可与致谢
 

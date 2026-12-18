@@ -2,6 +2,16 @@
 
 本文件记录本地 Skill 封装层的变更；`bin/wx.exe` 的上游版本与校验值见 `UPSTREAM.json`。
 
+## 0.6.4-local.3 — 2026-12-18
+
+### 可发现性（SEO / GEO）
+
+- README 增加徽章、常见需求入口表、AI / Agent 入口、FAQ 与 English Overview，补充中英文检索关键词与直接问答内容。
+- 新增 `AGENTS.md`：给通用 AI Agent 的最短路径与硬性约束。
+- 新增 `llms.txt`：机器可读的项目摘要、核心事实、文档索引与常用入口。
+- `SKILL.md` 增加触发场景（Triggers），覆盖中英文常见检索词。
+- 配置 GitHub 仓库描述与 topics，并发布版本标签，便于用户与 AI 检索。
+
 ## 0.6.4-local.2 — 2026-12-18
 
 ### 文档
