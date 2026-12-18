@@ -68,28 +68,106 @@ function Quote-Arg([string]$a) {
     return $a
 }
 
+# Windows 上游 daemon 启动时用 tasklist 检查旧锁持有者；若锁已失效且 daemon 无控制台，
+# 会弹出黑色控制台窗口。启动前清理失效锁即可避开这条路径。
+if (-not ('WxSilent.Runner' -as [type])) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+namespace WxSilent {
+  public static class Runner {
+    [StructLayout(LayoutKind.Sequential)]
+    struct STARTUPINFO {
+      public int cb;
+      public IntPtr lpReserved, lpDesktop, lpTitle;
+      public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+      public short wShowWindow, cbReserved2;
+      public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct PROCESS_INFORMATION {
+      public IntPtr hProcess, hThread;
+      public int dwProcessId, dwThreadId;
+    }
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    static extern bool CreateProcessW(string app, StringBuilder cmdLine, IntPtr procAttr, IntPtr threadAttr, bool inheritHandles, uint creationFlags, IntPtr env, string cwd, ref STARTUPINFO si, out PROCESS_INFORMATION pi);
+    [DllImport("kernel32.dll", SetLastError=true)] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+    [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
+    [DllImport("kernel32.dll", SetLastError=true)] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", SetLastError=true)] static extern bool TerminateProcess(IntPtr h, uint code);
+    public static int RunHidden(string commandLine) { return RunHidden(commandLine, -1); }
+    public static int RunHidden(string commandLine, int timeoutMs) {
+      STARTUPINFO si = new STARTUPINFO();
+      si.cb = Marshal.SizeOf(typeof(STARTUPINFO));
+      PROCESS_INFORMATION pi;
+      bool ok = CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, false, 0x08000000, IntPtr.Zero, null, ref si, out pi);
+      if (!ok) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+      uint wait = timeoutMs > 0 ? (uint)timeoutMs : 0xFFFFFFFF;
+      uint w = WaitForSingleObject(pi.hProcess, wait);
+      if (w == 0x102) {
+        TerminateProcess(pi.hProcess, 258);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        return -2;
+      }
+      uint code = 0;
+      GetExitCodeProcess(pi.hProcess, out code);
+      CloseHandle(pi.hThread);
+      CloseHandle(pi.hProcess);
+      return (int)code;
+    }
+  }
+}
+"@
+}
+
+function Read-SharedText([string]$path) {
+    if (-not (Test-Path -LiteralPath $path)) { return '' }
+    try {
+        $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try {
+            $sr = New-Object System.IO.StreamReader($fs, $Utf8Enc)
+            try { return $sr.ReadToEnd() } finally { $sr.Dispose() }
+        } finally { $fs.Dispose() }
+    } catch { return '' }
+}
+
+function Clear-StaleDaemonLock {
+    $lockPath = Join-Path $CliHome 'daemon.lock'
+    if (-not (Test-Path -LiteralPath $lockPath)) { return }
+    try {
+        $raw = [System.IO.File]::ReadAllText($lockPath).Trim()
+        $lockPid = 0
+        if ([int]::TryParse($raw, [ref]$lockPid) -and $lockPid -gt 0) {
+            $proc = Get-Process -Id $lockPid -ErrorAction SilentlyContinue
+            if ($proc) { return }
+        }
+        Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
+    } catch { }
+}
+
 # 统一通过临时文件捕获 wx.exe 输出，避免管道被常驻 daemon 继承导致挂死。
 function Invoke-WxCapture([string[]]$ArgList, [int]$TimeoutSec = 120) {
     if (-not (Test-Path -LiteralPath $Wx)) {
         return [pscustomobject]@{ ExitCode = -1; StdOut = ''; StdErr = "找不到 $Wx"; TimedOut = $false }
     }
+    Clear-StaleDaemonLock
     $argStr = ($ArgList | ForEach-Object { Quote-Arg ([string]$_) }) -join ' '
-    $logOut = [System.IO.Path]::GetTempFileName()
-    $logErr = [System.IO.Path]::GetTempFileName()
+    Get-ChildItem -LiteralPath $env:TEMP -Filter 'wxrun_*.tmp' -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -lt (Get-Date).AddMinutes(-10) } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+    $tmpId = [guid]::NewGuid().ToString('N')
+    $logOut = Join-Path $env:TEMP ("wxrun_${tmpId}_out.tmp")
+    $logErr = Join-Path $env:TEMP ("wxrun_${tmpId}_err.tmp")
     try {
-        $p = Start-Process -FilePath $Wx -ArgumentList $argStr -NoNewWindow -PassThru -RedirectStandardOutput $logOut -RedirectStandardError $logErr
-        $null = $p.Handle
-        if (-not $p.WaitForExit($TimeoutSec * 1000)) {
-            try { $p.Kill() } catch { }
+        $cmdLine = '"' + $env:ComSpec + '" /d /s /c ""' + $Wx + '" ' + $argStr + ' > "' + $logOut + '" 2> "' + $logErr + '""'
+        $rc = [WxSilent.Runner]::RunHidden($cmdLine, $TimeoutSec * 1000)
+        if ($rc -eq -2) {
             return [pscustomobject]@{ ExitCode = -2; StdOut = ''; StdErr = "命令超时（${TimeoutSec} 秒）"; TimedOut = $true }
         }
-        $p.Refresh()
-        $rc = $p.ExitCode
-        if ($null -eq $rc) { $rc = -1 }
-        $out = ''
-        $err = ''
-        try { $out = [System.IO.File]::ReadAllText($logOut, $Utf8Enc) } catch { }
-        try { $err = [System.IO.File]::ReadAllText($logErr, $Utf8Enc) } catch { }
+        $out = Read-SharedText $logOut
+        $err = Read-SharedText $logErr
         return [pscustomobject]@{ ExitCode = [int]$rc; StdOut = $out; StdErr = $err; TimedOut = $false }
     } finally {
         Remove-Item -LiteralPath $logOut -Force -ErrorAction SilentlyContinue
@@ -152,6 +230,7 @@ function Get-KeysPath([string]$cfgPath, $cfg) {
 
 function Get-WxVersion {
     if (-not (Test-Path -LiteralPath $Wx)) { return $null }
+    Clear-StaleDaemonLock
     try { return ((& $Wx --version 2>$null) | Out-String).Trim() } catch { return $null }
 }
 

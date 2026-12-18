@@ -8,6 +8,7 @@
 
 - `bin/wx.exe`：上游 v0.6.4 Rust 二进制，SHA256 见 `UPSTREAM.json`。
 - `scripts/wx-toolkit.ps1`：`check` / `accounts` / `use` / `refresh` / `export` / `favorites` / `timeline` / `attachment-export` / `version` / `check-update` / `selftest`。
+- `scripts/wx-run.ps1` / `wx-run.cmd`：静默透传 `wx.exe`，调用前清理失效的 `daemon.lock`，避免 Windows 弹出黑色控制台窗口。
 - `SKILL.md`、`AGENTS.md`、`llms.txt`：Agent 使用说明、最短路径与机器可读摘要。
 - `README.md`、`LICENSE`：项目介绍、安全性说明、FAQ 与 Apache-2.0 许可。
 

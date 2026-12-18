@@ -7,7 +7,7 @@ description: "从本机微信 4.x 数据库查询/导出聊天记录、会话、
 
 ## 这是什么
 
-一个免安装 CLI 工具包：`bin\wx.exe`（由上游 `jackwener/wx-cli-again` v0.6.4 源码构建）负责解密并查询本机微信数据库，`scripts\wx-toolkit.ps1` 负责自检、账号切换、密钥刷新、全量导出、附件批量导出、版本校验与离线自测。
+一个免安装 CLI 工具包：`scripts\wx-run.cmd`（由上游 `jackwener/wx-cli-again` v0.6.4 源码构建）负责解密并查询本机微信数据库，`scripts\wx-toolkit.ps1` 负责自检、账号切换、密钥刷新、全量导出、附件批量导出、版本校验与离线自测。
 **你（agent）只需要按下面的流程调用它，不要自己写代码解密数据库。**
 
 适用：Windows 10/11 x64 + 微信 4.x（含 4.0 / 4.1+ / 4.2.x）已登录且正在运行。
@@ -26,14 +26,14 @@ description: "从本机微信 4.x 数据库查询/导出聊天记录、会话、
 
 ## 定位包目录
 
-所有命令都**以包根目录为当前工作目录**执行。若用户未告知路径，先搜索 `wx-toolkit.ps1` 或 `bin\wx.exe`。
-下文 `wx` 指包内 `bin\wx.exe`，`toolkit` 指：
+所有命令都**以包根目录为当前工作目录**执行。若用户未告知路径，先搜索 `wx-toolkit.ps1` 或 `scripts\wx-run.cmd`。
+下文 `wx` 指 `scripts\wx-run.cmd`（`bin\wx.exe` 的静默透传包装，调用前自动清理失效的 `daemon.lock`，避免 Windows 弹出黑色控制台窗口），`toolkit` 指：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命令>
 ```
 
-**不要依赖 PATH 里的全局 wx**（可能版本不同）。
+**不要依赖 PATH 里的全局 wx**（可能版本不同）；**不要直接调用 `bin\wx.exe`**，否则 daemon 启动时可能闪出黑色控制台窗口。
 
 ## 绝对禁止（重要）
 
@@ -52,7 +52,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 2. **恢复密钥**（**敏感动作，先向用户说明并取得确认再执行**）：`toolkit refresh`
    - 多账号时先 `toolkit accounts`，再 `toolkit refresh -Account N`（或 `-DbDir "D:\...\db_storage"`）。
    - 恢复后重新 `toolkit check` 确认。
-3. **查询**：`bin\wx.exe <命令> --json`（`--json` 便于解析；默认是 YAML）。
+3. **查询**：`scripts\wx-run.cmd <命令> --json`（`--json` 便于解析；默认是 YAML）。
 4. **全量导出**：`toolkit export -Chat "会话名" -Out "D:\out.md"`（内部已把条数上限拉到 1,000,000，并规避管道挂死）。
 5. **其他常用封装**：收藏用 `toolkit favorites`，跨会话时间线用 `toolkit timeline`，图片附件批量导出用 `toolkit attachment-export`，切换账号用 `toolkit use -Account N`。
 
@@ -70,27 +70,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 | 检查上游新版本 | `toolkit check-update` |
 | 离线自测 | `toolkit selftest` |
 | 全量导出会话 | `toolkit export -Chat "会话名" -Out "D:\out.md" [-Format markdown\|txt\|json\|yaml] [-Since 2026-01-01 -Until 2026-04-15]` |
-| 会话列表 | `bin\wx.exe sessions -n 50 --json` |
-| 未读 / 新消息 | `bin\wx.exe unread --json` / `bin\wx.exe new-messages --json` |
-| 聊天记录 | `bin\wx.exe history "张三" -n 100000 --json` |
-| 全库搜索 | `bin\wx.exe search "关键词" -n 500 --json` |
-| 跨会话时间线 | `toolkit timeline -Top 50 [-Since 2026-01-01 -Until 2026-04-15] [-Type text]` / `bin\wx.exe timeline -n 50 --json` |
-| 实时监听新消息 | `bin\wx.exe watch --interval 1500 --json`（长驻前台，Ctrl+C 结束） |
-| 统计总条数 | `bin\wx.exe stats "张三" --json` |
-| 联系人 / 群成员 | `bin\wx.exe contacts --query "李" --json` / `bin\wx.exe members "群名" --json` |
+| 会话列表 | `scripts\wx-run.cmd sessions -n 50 --json` |
+| 未读 / 新消息 | `scripts\wx-run.cmd unread --json` / `scripts\wx-run.cmd new-messages --json` |
+| 聊天记录 | `scripts\wx-run.cmd history "张三" -n 100000 --json` |
+| 全库搜索 | `scripts\wx-run.cmd search "关键词" -n 500 --json` |
+| 跨会话时间线 | `toolkit timeline -Top 50 [-Since 2026-01-01 -Until 2026-04-15] [-Type text]` / `scripts\wx-run.cmd timeline -n 50 --json` |
+| 实时监听新消息 | `scripts\wx-run.cmd watch --interval 1500 --json`（长驻前台，Ctrl+C 结束） |
+| 统计总条数 | `scripts\wx-run.cmd stats "张三" --json` |
+| 联系人 / 群成员 | `scripts\wx-run.cmd contacts --query "李" --json` / `scripts\wx-run.cmd members "群名" --json` |
 | 收藏 | `toolkit favorites [-Query 词] [-Type text\|image\|article\|card\|video] [-Top N]` |
 | 按日期过滤 | `--since 2026-01-01 --until 2026-04-15` |
-| 朋友圈 | `bin\wx.exe sns-feed --json` / `sns-search "词" --json` / `sns-notifications --json` |
-| 公众号文章 | `bin\wx.exe biz-articles -n 50 --json` |
-| 图片附件列表 | `bin\wx.exe attachments "群名" --kind image --json` → `bin\wx.exe extract <id> -o out.jpg` |
+| 朋友圈 | `scripts\wx-run.cmd sns-feed --json` / `sns-search "词" --json` / `sns-notifications --json` |
+| 公众号文章 | `scripts\wx-run.cmd biz-articles -n 50 --json` |
+| 图片附件列表 | `scripts\wx-run.cmd attachments "群名" --kind image --json` → `scripts\wx-run.cmd extract <id> -o out.jpg` |
 | 图片附件批量导出 | `toolkit attachment-export -Chat "群名" -OutDir "D:\out" [-Top N] [-Since 2026-01-01 -Until 2026-04-15]` |
-| 语音导出 | `bin\wx.exe media voice <svr_id> -o out.silk` |
-| 诊断 / 密钥清单 | `bin\wx.exe doctor --json` / `bin\wx.exe key list --json` |
-| daemon 管理 | `bin\wx.exe daemon status\|stop\|logs` |
+| 语音导出 | `scripts\wx-run.cmd media voice <svr_id> -o out.silk` |
+| 诊断 / 密钥清单 | `scripts\wx-run.cmd doctor --json` / `scripts\wx-run.cmd key list --json` |
+| daemon 管理 | `scripts\wx-run.cmd daemon status\|stop\|logs` |
 
 **「全部」必须显式调大 `-n`**：`history` 默认 50、`search` 默认 20、`sessions` 默认 20、`export` 默认 500，不加会静默截断。用 `stats` 的 `total` 交叉核对。
 
-**不要用管道/捕获 stdout 的方式调用 `wx export`**：daemon 会继承管道写端导致进程挂住。用 `toolkit export`，或让 `-o` 直接落文件且不要 `|` 捕获。
+**不要用管道/捕获 stdout 的方式直接调用 `bin\wx.exe export`**：daemon 会继承管道写端导致进程挂住。统一用 `toolkit export` 或 `scripts\wx-run.cmd export`（内部已改为临时文件捕获）。
 
 ## 过滤、分页与元数据
 
@@ -124,7 +124,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 - **配置文件位置**：`C:\Users\<你>\.wx-cli\`（`config.json`、`all_keys.json`、daemon 日志与缓存）。包内不含任何密钥，可放心拷贝。注意上游查找顺序为 cwd → exe 目录 → `~/.wx-cli/`，在不可信目录运行前先看 `check` 的配置源提醒。
 - **版本与完整性**：`UPSTREAM.json` 记录上游版本、commit 与 `wx.exe` SHA256；`toolkit version` / `check` / `selftest` 会校验。`toolkit check-update` 对比上游 main 的 `Cargo.toml` 版本。
 - **权限收紧**：`refresh` 成功后会自动把 `all_keys.json` ACL 收紧为当前用户 / SYSTEM / Administrators；`check` 会提示过宽 ACL。
-- **daemon 首次查询才启动**：`daemon socket` 相关报错在第一次查询前属正常；无响应时 `bin\wx.exe daemon stop` 后任意查询会自动重启。
+- **daemon 首次查询才启动**：`daemon socket` 相关报错在第一次查询前属正常；无响应时 `scripts\wx-run.cmd daemon stop` 后任意查询会自动重启。
 - 运行时放在中文路径没问题；`wx` 与 `scripts\` 请保持在包内相对位置。
 
 ## 已知边界与坑
@@ -134,7 +134,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 - V2 `.dat` 图片解码：Windows/macOS 自动；Linux 上游不支持。
 - 朋友圈只覆盖本地刷到过的帖子；公众号文章只覆盖本地 `biz_message_*.db` 分片。
 - `all_keys.json` 是明文密钥，不要外传/上传网盘；`wx init --force` 直接写入该文件，不产生临时密钥文件。
-- 上游已知问题：Windows 下 `wx doctor` 文本仍夹带 macOS `sudo`/LLDB 文案（忽略，统一用 `toolkit refresh`，健康摘要优先解析 `--json`）；`wx export` 管道捕获会挂死（统一用 `toolkit export`）；上游 README 未列出 `timeline`/`watch` 等命令，本 Skill 已补齐。
+- 上游已知问题：Windows 下 `wx doctor` 文本仍夹带 macOS `sudo`/LLDB 文案（忽略，统一用 `toolkit refresh`，健康摘要优先解析 `--json`）；`wx export` 管道捕获会挂死（统一用 `toolkit export` 或 `scripts\wx-run.cmd`）；daemon 启动时若存在失效的 `daemon.lock`，上游会用 `tasklist` 检查并弹出黑色控制台窗口（统一用 `scripts\wx-run.cmd` / `toolkit`，它们会先清理失效锁）；上游 README 未列出 `timeline`/`watch` 等命令，本 Skill 已补齐。
 
 ## 失效速查
 
@@ -149,5 +149,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 | 账号选错 | `toolkit accounts` → `toolkit use -Account N`（密钥已覆盖时）或 `toolkit refresh -Account N` |
 | 导出只有几条 | 不要依赖默认 `-n`；用 `toolkit export` 或显式传大 `-n`，并用 `stats` 核对总数 |
 | 需要批量导出图片附件 | `toolkit attachment-export -Chat "会话名" -OutDir "D:\out"` |
-| daemon 无响应 | `bin\wx.exe daemon stop` 后重试 |
+| daemon 无响应 | `scripts\wx-run.cmd daemon stop` 后重试 |
 | 仍失败 | 不要反复重试；向用户报告 `check` 输出与 `wx doctor --json` 结果 |

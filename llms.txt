@@ -11,6 +11,7 @@
 - 许可证：Apache-2.0（封装层与上游一致）
 - 数据位置：只读本机 xwechat_files；配置与明文密钥位于 %USERPROFILE%\.wx-cli\
 - 网络行为：日常查询本地完成；仅 toolkit check-update 访问 raw.githubusercontent.com 读取上游版本号
+- 静默调用：请用 scripts\wx-run.cmd 代替直接调用 bin\wx.exe，自动清理失效 daemon 锁，避免 Windows 黑色控制台弹窗
 - Agent 使用方式：把仓库地址发给 Agent，并要求其按 SKILL.md 执行
 - 首次 refresh 会扫描微信进程内存并写入明文密钥，必须由用户确认后执行
 
@@ -30,15 +31,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 selft
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 check
 # 仅在用户确认后执行：
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 refresh
-bin\wx.exe sessions -n 50 --json
-bin\wx.exe history "张三" -n 1000 --json
+scripts\wx-run.cmd sessions -n 50 --json
+scripts\wx-run.cmd history "张三" -n 1000 --json
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 export -Chat "张三" -Out D:\out.md
 ```
 
 ## 常用入口
 
 - 导出聊天记录：toolkit export -Chat "会话名" -Out D:\out.md
-- 全库搜索：bin\wx.exe search "关键词" -n 500 --json
+- 全库搜索：scripts\wx-run.cmd search "关键词" -n 500 --json
 - 收藏 / 时间线：toolkit favorites / toolkit timeline
 - 图片附件批量导出：toolkit attachment-export -Chat "群名" -OutDir D:\out
 - 版本与完整性：toolkit version

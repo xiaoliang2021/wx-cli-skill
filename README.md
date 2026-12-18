@@ -28,12 +28,12 @@ Windows 10/11 x64 · 微信 4.x · PowerShell 5.1+ · Apache-2.0
 | 你想做什么 | 推荐入口 |
 |---|---|
 | 导出某人的微信聊天记录为 Markdown / JSON / TXT / YAML | `toolkit export -Chat "张三" -Out D:\out.md` |
-| 搜索微信里的关键词 | `bin\wx.exe search "关键词" -n 500 --json` |
-| 查看最近会话 / 未读 / 新消息 | `bin\wx.exe sessions --json` / `unread` / `new-messages` |
-| 查看联系人 / 群成员 / 群昵称 | `bin\wx.exe contacts` / `members` |
+| 搜索微信里的关键词 | `scripts\wx-run.cmd search "关键词" -n 500 --json` |
+| 查看最近会话 / 未读 / 新消息 | `scripts\wx-run.cmd sessions --json` / `unread` / `new-messages` |
+| 查看联系人 / 群成员 / 群昵称 | `scripts\wx-run.cmd contacts` / `members` |
 | 查看收藏 / 朋友圈 / 公众号文章 | `toolkit favorites` / `sns-feed` / `biz-articles` |
 | 批量导出聊天图片附件 | `toolkit attachment-export -Chat "群名" -OutDir D:\out` |
-| 跨会话时间线 / 实时监听新消息 | `toolkit timeline` / `bin\wx.exe watch --json` |
+| 跨会话时间线 / 实时监听新消息 | `toolkit timeline` / `scripts\wx-run.cmd watch --json` |
 | 密钥失效 / 换电脑 / 微信升级后读不了 | `toolkit check` → 用户确认后 `toolkit refresh` |
 | 让 AI Agent 帮我安装并使用 | 把仓库地址发给 Agent，见下一节 |
 
@@ -50,7 +50,7 @@ Agent 会自行完成克隆、自检、取钥与查询/导出；首次取钥前�
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 check
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 refresh   # 仅在确认后执行
-bin\wx.exe sessions -n 50 --json
+scripts\wx-run.cmd sessions -n 50 --json
 ```
 
 相关文档：[SKILL.md](SKILL.md) · [AGENTS.md](AGENTS.md) · [llms.txt](llms.txt) · [UPSTREAM.json](UPSTREAM.json)
@@ -71,6 +71,7 @@ bin\wx.exe sessions -n 50 --json
 | 账号管理 | `init`/`refresh` 写配置，多账号需手工确认目录 | `accounts` 列出目录；`use` 在现有密钥通过校验时切换账号；`refresh` 保留已有配置字段 | 多账号切换更清晰，减少开错库 |
 | 健康检查 | `doctor` 文本输出（Windows 上可能夹带 macOS 文案） | `check` 解析 `doctor --json`，并叠加逐库 HMAC、SHA256、ACL 与配置源检查 | 判断依据更客观，问题定位更直接 |
 | 导出稳定性 | `wx export` 管道捕获时可能因 daemon 继承写端而挂死 | 统一用临时文件捕获输出并设置超时；`export` 复用同一机制 | 降低导出挂死与误判风险 |
+| 静默运行 | Windows 下 daemon 启动检查失效锁时会调用 `tasklist`，弹出黑色控制台窗口 | `scripts\wx-run.cmd` 与 `toolkit` 在调用前清理失效的 `daemon.lock` | 使用过程无黑窗闪烁，不打断操作 |
 | 附件导出 | 需先 `attachments` 再逐个 `extract` | `attachment-export` 批量列出并解密，按实际格式命名 | 批量导出图片附件更省事 |
 | 版本可追溯 | 无本地清单 | `UPSTREAM.json` 记录上游版本/commit/SHA256；`version`、`check`、`selftest` 校验；`check-update` 对比上游版本 | 二进制来源与完整性可验证 |
 | 文档覆盖 | README 未列出部分已实现命令（如 `timeline`、`watch`） | `SKILL.md` 补齐 `favorites`、`timeline`、`watch`、`media`、过滤/分页/元数据说明 | Agent 不易遗漏能力或误用参数 |
@@ -81,7 +82,7 @@ bin\wx.exe sessions -n 50 --json
 ### 代码来源
 
 - `bin/wx.exe` 来自公开仓库 [jackwener/wx-cli-again](https://github.com/jackwener/wx-cli-again) 的 v0.6.4（commit `8999a6d624404c6870294446a31f3a44f991d23c`），本仓库未对其做二次修改。其大小、SHA256 记录在 `UPSTREAM.json`，可用 `toolkit version` / `toolkit selftest` 核对。
-- `scripts/wx-toolkit.ps1`、`SKILL.md` 为本仓库封装层，文本可审计；封装层同样采用 Apache-2.0。
+- `scripts/wx-toolkit.ps1`、`scripts/wx-run.ps1`、`SKILL.md` 为本仓库封装层，文本可审计；封装层同样采用 Apache-2.0。
 - 本仓库不是上游官方仓库，也不代表上游作者对封装层的背书；封装层的问题请在本仓库反馈，上游核心问题请反馈至上游。
 
 ### 依赖风险
@@ -114,6 +115,8 @@ bin\wx.exe sessions -n 50 --json
 .
 ├── bin/wx.exe               # 上游 Rust 二进制（v0.6.4，SHA256 见 UPSTREAM.json）
 ├── scripts/wx-toolkit.ps1   # Windows PowerShell 5.1+ 封装脚本
+├── scripts/wx-run.ps1       # 静默透传 wx.exe：清理失效 daemon 锁
+├── scripts/wx-run.cmd       # wx-run.ps1 的命令行入口
 ├── SKILL.md                 # 给 Agent 的使用说明与安全约束
 ├── AGENTS.md                # 给通用 AI Agent 的最短路径与硬性约束
 ├── llms.txt                 # 机器可读的项目摘要与文档索引
@@ -144,7 +147,7 @@ bin\wx.exe sessions -n 50 --json
 | `check-update` | 读取上游 main 的 `Cargo.toml` 版本并对比（0=最新，1=有更新，2=网络/解析失败） |
 | `selftest` | 离线自测：二进制、子命令、`doctor --json`、PBKDF2/HMAC 测试向量、账号扫描 |
 
-常用原生命令（`bin\wx.exe <命令> --json`）：`sessions`、`unread`、`new-messages`、`history`、`search`、`stats`、`contacts`、`members`、`favorites`、`timeline`、`watch`、`sns-feed`、`sns-search`、`sns-notifications`、`biz-articles`、`attachments`、`extract`、`media voice`、`doctor`、`key`、`daemon`。完整参数见 `SKILL.md` 或 `bin\wx.exe <命令> --help`。
+常用原生命令（`scripts\wx-run.cmd <命令> --json`，等价于 `bin\wx.exe` 并自动静默清理失效 daemon 锁）：`sessions`、`unread`、`new-messages`、`history`、`search`、`stats`、`contacts`、`members`、`favorites`、`timeline`、`watch`、`sns-feed`、`sns-search`、`sns-notifications`、`biz-articles`、`attachments`、`extract`、`media voice`、`doctor`、`key`、`daemon`。完整参数见 `SKILL.md` 或 `scripts\wx-run.cmd <命令> --help`。
 
 **注意**：`history` 默认 50 条、`search` 默认 20 条、`sessions` 默认 20 条、`export` 默认 500 条，需要「全部」时请显式调大 `-n`，并用 `stats` 的 `total` 交叉核对。
 

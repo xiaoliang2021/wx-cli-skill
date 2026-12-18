@@ -24,8 +24,8 @@
 5. 按需查询或导出，例如：
 
    ```powershell
-   bin\wx.exe sessions -n 50 --json
-   bin\wx.exe history "张三" -n 1000 --json
+   scripts\wx-run.cmd sessions -n 50 --json
+   scripts\wx-run.cmd history "张三" -n 1000 --json
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 export -Chat "张三" -Out D:\out.md
    ```
 
@@ -36,7 +36,8 @@
 - 不要修改或移动 `xwechat_files` 下的数据库文件；工具以只读方式打开。
 - 不要循环执行 `wx init --force`；失败时先看 `check` 与 `wx doctor --json`。
 - 本 Skill 仅支持 Windows 10/11 x64 + 微信 4.x；不要照搬 macOS 的 `sudo` / `--hook-seconds` 指引。
-- 不要用管道捕获 `wx export` 的 stdout（可能导致进程挂住），使用 `toolkit export`。
+- 不要直接调用 `bin\wx.exe`；统一用 `scripts\wx-run.cmd` 或 `toolkit`（自动清理失效 daemon 锁，避免 Windows 黑色弹窗）。
+- 不要用管道捕获 `wx export` 的 stdout（可能导致进程挂住），使用 `toolkit export` 或 `scripts\wx-run.cmd export`。
 
 ## 更多信息
 
