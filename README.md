@@ -1,4 +1,4 @@
-# wx-cli-skill（Windows 便携 Skill）
+# wx-cli-skill
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4.svg)](#已知限制)
@@ -7,13 +7,13 @@
 
 Windows 10/11 x64 · 微信 4.x · PowerShell 5.1+ · Apache-2.0
 
-一个面向 Windows 的微信本地数据查询/导出工具包与 AI Agent Skill：支持查看、搜索和导出本机微信 4.x 的聊天记录、会话、联系人、群成员、收藏、朋友圈、公众号文章、图片附件与语音，并可由 AI Agent 按 `SKILL.md` 自动完成安装、自检与配置。
+一个面向 Windows 的微信本地数据查询/导出工具包，并提供 AI Agent 使用说明：支持查看、搜索和导出本机微信 4.x 的聊天记录、会话、联系人、群成员、收藏、朋友圈、公众号文章、图片附件与语音，并可由 AI Agent 按 `SKILL.md` 自动完成安装、自检与配置。
 
 > 仅用于查询**自己的**本地微信数据。请遵守相关法律法规，不要用于未经授权的数据访问。
 
 ## 项目简介
 
-本仓库是上游 `wx-cli-again` 的 **Windows 便携封装层**，不重新实现微信数据库解密或查询逻辑：
+本仓库是上游 `wx-cli-again` 的 **Windows 封装层**，不重新实现微信数据库解密或查询逻辑：
 
 - `bin/wx.exe`：上游 Rust 二进制（v0.6.4），负责只读打开/查询本机微信 4.x 的 SQLCipher 数据库。
 - `scripts/wx-toolkit.ps1`：Windows PowerShell 5.1+ 封装脚本，提供自检、账号管理、密钥恢复、全量导出、收藏/时间线查询、图片附件批量导出、版本与离线自测。
@@ -67,7 +67,7 @@ bin\wx.exe sessions -n 50 --json
 
 | 维度 | 上游 `jackwener/wx-cli-again` | 本项目封装层 | 提升点 |
 |---|---|---|---|
-| 交付形态 | 跨平台 Rust CLI 源码 + Release/npm | Windows 便携包（预编译 `wx.exe` + `SKILL.md` + PowerShell 封装） | 免编译、免全局安装，Agent 可按说明直接使用 |
+| 交付形态 | 跨平台 Rust CLI 源码 + Release/npm | Windows 工具包（预编译 `wx.exe` + `SKILL.md` + PowerShell 封装） | 免编译、免全局安装，Agent 可按说明直接使用 |
 | 账号管理 | `init`/`refresh` 写配置，多账号需手工确认目录 | `accounts` 列出目录；`use` 在现有密钥通过校验时切换账号；`refresh` 保留已有配置字段 | 多账号切换更清晰，减少开错库 |
 | 健康检查 | `doctor` 文本输出（Windows 上可能夹带 macOS 文案） | `check` 解析 `doctor --json`，并叠加逐库 HMAC、SHA256、ACL 与配置源检查 | 判断依据更客观，问题定位更直接 |
 | 导出稳定性 | `wx export` 管道捕获时可能因 daemon 继承写端而挂死 | 统一用临时文件捕获输出并设置超时；`export` 复用同一机制 | 降低导出挂死与误判风险 |
