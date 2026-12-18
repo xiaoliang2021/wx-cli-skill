@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-label="项目架构与数据流示意图">
+  <rect width="960" height="560" fill="#ffffff"/>
+  <style>
+    .title { font: 700 24px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #0f172a; }
+    .label { font: 700 15px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #0f172a; }
+    .text { font: 400 13px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #334155; }
+    .note { font: 400 12px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #475569; }
+    .arrow { stroke: #64748b; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    .dash { stroke: #94a3b8; stroke-width: 2; fill: none; stroke-dasharray: 6 5; marker-end: url(#arrow); }
+    .box { rx: 12; ry: 12; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <text x="480" y="40" text-anchor="middle" class="title">项目架构与数据流</text>
+  <text x="480" y="63" text-anchor="middle" class="note">示意图：本仓库只封装 Windows 侧的使用流程，核心解密/查询由上游 wx.exe 完成</text>
+
+  <!-- Top: user / agent -->
+  <rect x="300" y="84" width="360" height="60" class="box" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="480" y="108" text-anchor="middle" class="label">用户 / AI Agent</text>
+  <text x="480" y="129" text-anchor="middle" class="text">把仓库地址交给 Agent，按说明调用</text>
+  <line x1="480" y1="144" x2="480" y2="168" class="arrow"/>
+
+  <!-- SKILL.md -->
+  <rect x="300" y="170" width="360" height="60" class="box" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="480" y="194" text-anchor="middle" class="label">SKILL.md</text>
+  <text x="480" y="215" text-anchor="middle" class="text">工作流、命令速查、输出契约与安全约束</text>
+
+  <!-- Left: toolkit -->
+  <rect x="70" y="286" width="370" height="106" class="box" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="92" y="313" class="label">scripts\wx-toolkit.ps1（本仓库封装层）</text>
+  <text x="92" y="337" class="text">check / accounts / use / refresh / export</text>
+  <text x="92" y="358" class="text">favorites / timeline / attachment-export</text>
+  <text x="92" y="379" class="text">version / check-update / selftest</text>
+
+  <!-- Right: wx.exe -->
+  <rect x="520" y="286" width="370" height="106" class="box" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="542" y="313" class="label">bin\wx.exe（上游 v0.6.4）</text>
+  <text x="542" y="337" class="text">Rust 单二进制；SQLCipher 在线打开与查询</text>
+  <text x="542" y="358" class="text">daemon 缓存；会话 / 消息 / 附件 / 朋友圈等</text>
+  <text x="542" y="379" class="text">SHA256 记录在 UPSTREAM.json</text>
+
+  <!-- arrows agent->toolkit and agent->wx -->
+  <path d="M300,220 L255,220 L255,282" class="arrow"/>
+  <path d="M660,220 L705,220 L705,282" class="arrow"/>
+  <!-- toolkit -> wx -->
+  <line x1="440" y1="339" x2="516" y2="339" class="arrow"/>
+  <text x="478" y="330" text-anchor="middle" class="note">调用</text>
+
+  <!-- Bottom: config & db -->
+  <rect x="70" y="446" width="370" height="72" class="box" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="92" y="472" class="label">~/.wx-cli/</text>
+  <text x="92" y="494" class="text">config.json、all_keys.json（明文密钥）、daemon 缓存</text>
+
+  <rect x="520" y="446" width="370" height="72" class="box" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="542" y="472" class="label">微信本地数据库（xwechat_files）</text>
+  <text x="542" y="494" class="text">仅只读打开；不修改、不移动数据库文件</text>
+
+  <!-- toolkit -> config -->
+  <line x1="255" y1="392" x2="255" y2="442" class="arrow"/>
+  <text x="266" y="422" class="note">校验/写入配置与密钥文件</text>
+  <!-- wx -> config dashed -->
+  <path d="M560,392 L560,420 L380,420 L380,442" class="dash"/>
+  <text x="458" y="414" class="note">读取密钥/缓存</text>
+  <!-- wx -> db -->
+  <line x1="705" y1="392" x2="705" y2="442" class="arrow"/>
+  <text x="716" y="422" class="note">只读查询</text>
+
+  <!-- bottom note -->
+  <text x="480" y="542" text-anchor="middle" class="note">除 toolkit check-update 会访问 raw.githubusercontent.com 读取上游版本外，日常查询均在本机完成。</text>
+</svg>

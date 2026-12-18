@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-label="Agent 安装与使用流程图">
+  <rect width="960" height="640" fill="#ffffff"/>
+  <style>
+    .title { font: 700 24px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #0f172a; }
+    .step-title { font: 700 16px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #0f172a; }
+    .step-text { font: 400 14px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #334155; }
+    .note { font: 400 13px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #475569; }
+    .tag { font: 600 12px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #1d4ed8; }
+    .arrow { stroke: #64748b; stroke-width: 2.2; fill: none; marker-end: url(#arrow); }
+    .box { rx: 12; ry: 12; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <text x="480" y="42" text-anchor="middle" class="title">从仓库地址到可用：Agent 安装与使用流程</text>
+  <text x="480" y="66" text-anchor="middle" class="note">示意图：按仓库当前 SKILL.md 与 wx-toolkit.ps1 绘制</text>
+
+  <!-- Step 1 -->
+  <rect x="120" y="88" width="720" height="66" class="box" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="146" y="116" class="step-title">① 用户</text>
+  <text x="146" y="138" class="step-text">把仓库地址发给自己的 Agent（支持读取仓库与 SKILL.md 的 Agent 均可）</text>
+  <line x1="480" y1="154" x2="480" y2="178" class="arrow"/>
+
+  <!-- Step 2 -->
+  <rect x="120" y="180" width="720" height="66" class="box" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="146" y="208" class="step-title">② Agent</text>
+  <text x="146" y="230" class="step-text">克隆仓库到本地，阅读 SKILL.md；保持 bin\ 与 scripts\ 的相对位置</text>
+  <line x1="480" y1="246" x2="480" y2="270" class="arrow"/>
+
+  <!-- Step 3 -->
+  <rect x="120" y="272" width="720" height="66" class="box" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="146" y="300" class="step-title">③ Agent</text>
+  <text x="146" y="322" class="step-text">运行 toolkit selftest 与 toolkit check：校验二进制 SHA256、环境、账号目录与密钥 HMAC</text>
+  <line x1="480" y1="338" x2="480" y2="362" class="arrow"/>
+
+  <!-- Step 4 -->
+  <rect x="120" y="364" width="720" height="104" class="box" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="146" y="392" class="step-title">④ 条件分支：未初始化 / 密钥失效</text>
+  <rect x="742" y="376" width="82" height="24" rx="12" fill="#dbeafe"/>
+  <text x="783" y="393" text-anchor="middle" class="tag">可用则跳过</text>
+  <text x="146" y="416" class="step-text">先向用户说明并取得确认，再运行 toolkit refresh（扫描微信进程内存取钥 + 写入配置 + HMAC 校验）</text>
+  <text x="146" y="440" class="step-text">随后重新运行 toolkit check 复核；refresh 成功后脚本会尝试收紧 all_keys.json 的 ACL</text>
+  <line x1="480" y1="468" x2="480" y2="492" class="arrow"/>
+
+  <!-- Step 5 -->
+  <rect x="120" y="494" width="720" height="66" class="box" fill="#ecfdf5" stroke="#86efac"/>
+  <text x="146" y="522" class="step-title">⑤ 使用</text>
+  <text x="146" y="544" class="step-text">按需查询 / 导出：sessions、history、search、export、favorites、timeline、attachment-export 等</text>
+
+  <!-- Note -->
+  <rect x="120" y="580" width="720" height="42" rx="8" fill="#f1f5f9"/>
+  <text x="136" y="606" class="note">仓库不包含任何密钥或本地配置；首次 refresh 属于敏感动作，必须由用户确认后执行。</text>
+</svg>

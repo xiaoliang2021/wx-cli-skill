@@ -1,0 +1,13 @@
+{
+  "upstream_repo": "jackwener/wx-cli-again",
+  "upstream_url": "https://github.com/jackwener/wx-cli-again",
+  "upstream_version": "0.6.4",
+  "upstream_tag": "v0.6.4",
+  "upstream_commit": "8999a6d624404c6870294446a31f3a44f991d23c",
+  "binary": "bin/wx.exe",
+  "binary_size": 10683392,
+  "binary_sha256": "910F426893EB546E49C1676A3968706C6EC3A295BEFF27F150E02498D32C11B2",
+  "license": "Apache-2.0",
+  "packaged_at": "2026-12-18",
+  "packaging": "Windows x64 portable skill package"
+}
