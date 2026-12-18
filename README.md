@@ -37,92 +37,29 @@ Windows 10/11 x64 · 微信 4.x · PowerShell 5.1+ · Apache-2.0
 | 密钥失效 / 换电脑 / 微信升级后读不了 | `toolkit check` → 用户确认后 `toolkit refresh` |
 | 让 AI Agent 帮我安装并使用 | 把仓库地址发给 Agent，见下一节 |
 
-## AI / Agent 入口
+## 快速上手
 
-- [SKILL.md](SKILL.md)：Agent 的完整操作说明与安全约束（优先读取）。
-- [AGENTS.md](AGENTS.md)：给通用 coding agent 的最短路径与硬性约束。
-- [llms.txt](llms.txt)：机器可读的项目摘要、核心事实与文档索引。
-- [UPSTREAM.json](UPSTREAM.json)：上游版本、commit 与二进制 SHA256。
+把仓库地址发给自己的 AI Agent，让它按仓库里的 `SKILL.md` 完成安装与配置：
 
-如果你使用支持读取仓库/技能说明的 Agent，只需把仓库地址发给它：
-
-```text
-https://github.com/xiaoliang2021/wx-cli-skill
-```
-
-## 把仓库地址交给你的 Agent（推荐）
-
-你不需要手动敲命令：把本仓库地址发给你自己的 Agent（Claude Code、Cursor、Codex、Trae 等能读取仓库并遵循 `SKILL.md` 的 Agent 均可），让它按仓库说明完成安装与配置。
-
-示例提示词（把仓库地址换成当前仓库地址即可）：
-
-```text
-请克隆这个仓库并按其中的 SKILL.md 完成安装与配置：
 https://github.com/xiaoliang2021/wx-cli-skill
 
-我的微信已登录并正在运行。
-请先运行 toolkit selftest 和 toolkit check；如果提示未初始化或密钥失效，
-请先向我说明 refresh 会做什么，等我确认后再执行。
+Agent 会自行完成克隆、自检、取钥与查询/导出；首次取钥前需你确认。仓库不包含密钥。
+
+手动操作（在仓库根目录执行）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 check
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 refresh   # 仅在确认后执行
+bin\wx.exe sessions -n 50 --json
 ```
 
-Agent 通常会按下面的顺序操作：
+相关文档：[SKILL.md](SKILL.md) · [AGENTS.md](AGENTS.md) · [llms.txt](llms.txt) · [UPSTREAM.json](UPSTREAM.json)
 
-1. 克隆仓库到本地，保持 `bin\` 与 `scripts\` 的相对位置，不依赖 PATH 里的全局 `wx`。
-2. 阅读 `SKILL.md`。
-3. 运行 `toolkit selftest` 与 `toolkit check`。
-4. 如未初始化或密钥失效：先向你说明并取得确认，再运行 `toolkit refresh`，然后重新 `check` 复核。
-5. 按你的需求执行查询或导出。
-
-> 首次 `refresh` / `wx init --force` 会只读扫描微信进程内存，并把明文密钥写入 `~/.wx-cli/all_keys.json`，属于敏感动作，必须由你确认后执行。仓库本身不包含任何密钥或本地配置。
-
-## 安装与使用流程
+## 流程与架构示意
 
 ![Agent 安装与使用流程](docs/assets/workflow.svg)
 
-图 1：从把仓库地址发给 Agent 到完成查询/导出的流程示意（按当前 `SKILL.md` 与 `wx-toolkit.ps1` 绘制）。
-
 ![项目架构与数据流](docs/assets/architecture.svg)
-
-图 2：封装层、上游二进制、本地配置与微信数据库之间的关系示意。核心解密/查询由上游 `wx.exe` 完成；除 `toolkit check-update` 访问 `raw.githubusercontent.com` 读取上游版本外，日常查询均在本机完成。
-
-### 手动方式（可选）
-
-如果不想让 Agent 代劳，也可以直接在仓库根目录执行（下文 `toolkit` 指 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1`）：
-
-```powershell
-# 1. 离线自测：二进制完整性、子命令、doctor JSON、PBKDF2/HMAC 测试向量
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 selftest
-
-# 2. 自检：运行时、微信进程、账号目录、密钥 HMAC、配置源与 ACL
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 check
-
-# 3. 如未初始化 / 密钥失效（先确认这是你要做的操作）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 refresh
-
-# 4. 查询与导出
-bin\wx.exe sessions -n 50 --json
-bin\wx.exe history "张三" -n 1000 --json
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 export -Chat "张三" -Out D:\out.md
-```
-
-### 验证示例（真实运行输出）
-
-在 Windows 10 Pro（19045）+ PowerShell 5.1 环境下运行 `toolkit selftest` 的结果（账号目录数量因机器而异）：
-
-```text
-[PASS] wx.exe 存在
-[PASS] wx --version 可运行 (wx 0.6.4)
-[PASS] wx.exe SHA256 与清单一致 (一致)
-[PASS] wx --help 核心子命令齐全 (核心子命令齐全)
-[PASS] wx doctor --json 可解析 (checks=3)
-[PASS] PBKDF2-HMAC-SHA512 标准向量 (867f70cf1ade02cff3752599a3a53dc4af34c7a669815ae5d513554e1c8cf252)
-[PASS] SQLCipher 首页 HMAC 校验 (valid=True tampered=False)
-[PASS] 账号目录扫描与配置解析 (检测到 3 个账号目录；配置源=user)
---------------------------------------------------------------
-结果: 8 通过，0 失败
-```
-
-`toolkit version` 会同时显示 `wx.exe` 的 SHA256、上游版本/commit 以及是否与 `UPSTREAM.json` 一致。离线自测只验证工具链本身，真实查询还需要本机微信已登录且密钥校验通过。
 
 ## 与上游项目的差异及重点改进
 
