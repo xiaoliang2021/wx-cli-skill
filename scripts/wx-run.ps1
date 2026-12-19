@@ -4,7 +4,9 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $SkillRoot = Split-Path -Parent $PSScriptRoot
-$Wx = Join-Path $SkillRoot 'bin\wx.exe'
+. (Join-Path $PSScriptRoot 'wx-locate.ps1')
+$WxInfo = Resolve-WxBinary -SkillRoot $SkillRoot
+$Wx = $WxInfo.Path
 $CliHome = Join-Path $env:USERPROFILE '.wx-cli'
 $Utf8Enc = [System.Text.Encoding]::UTF8
 
@@ -90,8 +92,8 @@ function Quote-Arg([string]$a) {
     return $a
 }
 
-if (-not (Test-Path -LiteralPath $Wx)) {
-    [Console]::Error.WriteLine("找不到 $Wx")
+if (-not $WxInfo.Exists -or -not (Test-Path -LiteralPath $Wx)) {
+    if ($WxInfo.Error) { [Console]::Error.WriteLine($WxInfo.Error) } else { [Console]::Error.WriteLine("找不到 $Wx") }
     exit 1
 }
 if ($args.Count -eq 0) {

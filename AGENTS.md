@@ -13,7 +13,10 @@
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 selftest
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 check
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 bin
    ```
+
+   `toolkit bin` 会显示 `wx.exe` 的实际来源与路径（环境变量 `WX_EXTRACT_BIN` > `%USERPROFILE%\.wx-cli\wx-extract.json` > 包内 `bin\wx.exe` > `%USERPROFILE%\.wx-cli\bin\wx.exe`）。
 
 4. 如果 `check` 提示未初始化或密钥失效：先向用户说明 `refresh` 会扫描微信进程内存并写入明文密钥，取得用户确认后再执行：
 
@@ -36,7 +39,8 @@
 - 不要修改或移动 `xwechat_files` 下的数据库文件；工具以只读方式打开。
 - 不要循环执行 `wx init --force`；失败时先看 `check` 与 `wx doctor --json`。
 - 本 Skill 仅支持 Windows 10/11 x64 + 微信 4.x；不要照搬 macOS 的 `sudo` / `--hook-seconds` 指引。
-- 不要直接调用 `bin\wx.exe`；统一用 `scripts\wx-run.cmd` 或 `toolkit`（自动清理失效 daemon 锁，避免 Windows 黑色弹窗）。
+- 不要直接调用 `wx.exe`（包内或外部）；统一用 `scripts\wx-run.cmd` 或 `toolkit`（自动清理失效 daemon 锁，避免 Windows 黑色弹窗）。
+- 用户想把 `wx.exe` 移出 Skill 目录时：最简单是移动到 `%USERPROFILE%\.wx-cli\bin\wx.exe`；也可用 `toolkit set-bin -BinPath "D:\tools\wx.exe"` 或设置用户环境变量 `WX_EXTRACT_BIN`。不要下载/使用来历不明的 `wx.exe`，改完用 `toolkit bin` 确认来源和 SHA256 一致。
 - 不要用管道捕获 `wx export` 的 stdout（可能导致进程挂住），使用 `toolkit export` 或 `scripts\wx-run.cmd export`。
 
 ## 更多信息

@@ -8,6 +8,7 @@ description: "从本机微信 4.x 数据库查询/导出聊天记录、会话、
 ## 这是什么
 
 一个免安装的 Windows 微信本地数据工具包：`scripts\wx-run.cmd`（由上游 `jackwener/wx-cli-again` v0.6.4 源码构建）负责解密并查询本机微信数据库，`scripts\wx-toolkit.ps1` 负责自检、账号切换、密钥刷新、全量导出、附件批量导出、版本校验与离线自测。
+包内自带约 10.4 MB 的 `wx.exe` 以支持免安装/离线使用；如果用户介意体积，可把 `wx.exe` 移到 Skill 目录外（见下文「二进制位置」），脚本会自动定位。
 **你（agent）只需要按下面的流程调用它，不要自己写代码解密数据库。**
 
 适用：Windows 10/11 x64 + 微信 4.x（含 4.0 / 4.1+ / 4.2.x）已登录且正在运行。
@@ -27,13 +28,27 @@ description: "从本机微信 4.x 数据库查询/导出聊天记录、会话、
 ## 定位包目录
 
 所有命令都**以包根目录为当前工作目录**执行。若用户未告知路径，先搜索 `wx-toolkit.ps1` 或 `scripts\wx-run.cmd`。
-下文 `wx` 指 `scripts\wx-run.cmd`（`bin\wx.exe` 的静默透传包装，调用前自动清理失效的 `daemon.lock`，避免 Windows 弹出黑色控制台窗口），`toolkit` 指：
+下文 `wx` 指 `scripts\wx-run.cmd`（`wx.exe` 的静默透传包装，调用前自动清理失效的 `daemon.lock`，避免 Windows 弹出黑色控制台窗口），`toolkit` 指：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命令>
 ```
 
-**不要依赖 PATH 里的全局 wx**（可能版本不同）；**不要直接调用 `bin\wx.exe`**，否则 daemon 启动时可能闪出黑色控制台窗口。
+**不要依赖 PATH 里的全局 wx**（可能版本不同）；**不要直接调用 `wx.exe`（包内或外部）**，否则 daemon 启动时可能闪出黑色控制台窗口。
+
+### 二进制位置
+
+`wx.exe` 不一定会留在包内 `bin\`。脚本按以下顺序解析（`toolkit bin` 可查看实际生效路径与校验）：
+
+1. 环境变量 `WX_EXTRACT_BIN`
+2. `%USERPROFILE%\.wx-cli\wx-extract.json` 的 `wx_exe`
+3. 包内 `bin\wx.exe`
+4. 默认外部目录 `%USERPROFILE%\.wx-cli\bin\wx.exe`
+
+- 用户想减小 Skill 目录体积时，可把 `wx.exe` **移动**到 `%USERPROFILE%\.wx-cli\bin\wx.exe`（无需环境变量），或放到任意目录后设置 `WX_EXTRACT_BIN` / 运行 `toolkit set-bin -BinPath "D:\tools\wx.exe"`。
+- 只把文件复制出去但包内原文件还在时，仍优先用包内文件；需要移动或删除包内 `bin\wx.exe`。
+- 显式配置（环境变量/配置文件）指向无效路径时脚本会直接报错，不会静默回退；不要下载或使用来历不明的 `wx.exe`，移动后先 `toolkit bin` 确认 SHA256 与 `UPSTREAM.json` 一致。
+- 外部 `wx.exe` 不会随 Skill 自动升级；升级时替换文件并同步 `UPSTREAM.json`。
 
 ## 绝对禁止（重要）
 
@@ -67,6 +82,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 | 切换账号（不重新取钥） | `toolkit use -Account N`（或 `-DbDir PATH`） |
 | 重新取钥 + 重建配置 | `toolkit refresh [-Account N \| -DbDir PATH]` |
 | 版本 / 完整性校验 | `toolkit version` |
+| 查看 wx.exe 实际路径/来源 | `toolkit bin` |
+| 指定外部 wx.exe 路径 | `toolkit set-bin -BinPath "D:\tools\wx.exe"` |
 | 检查上游新版本 | `toolkit check-update` |
 | 离线自测 | `toolkit selftest` |
 | 全量导出会话 | `toolkit export -Chat "会话名" -Out "D:\out.md" [-Format markdown\|txt\|json\|yaml] [-Since 2026-01-01 -Until 2026-04-15]` |
@@ -122,14 +139,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 - **`wx doctor` 的通用文案**：它可能提示 `sudo wx key extract --hook-seconds 90` 或「本机 GUI Terminal」等 macOS 文案，Windows 上忽略，统一用 `toolkit refresh`。
 - **多账号**：`accounts` 列出目录；`use -Account N` 可在现有密钥通过校验时直接切换账号目录（不重新取钥）；`refresh` 会重新扫描并把选定目录写入 `~\.wx-cli\config.json`，避免开错库。换电脑后不要拷 `~\.wx-cli`，直接 `refresh` 自动检测。
 - **配置文件位置**：`C:\Users\<你>\.wx-cli\`（`config.json`、`all_keys.json`、daemon 日志与缓存）。包内不含任何密钥，可放心拷贝。注意上游查找顺序为 cwd → exe 目录 → `~/.wx-cli/`，在不可信目录运行前先看 `check` 的配置源提醒。
-- **版本与完整性**：`UPSTREAM.json` 记录上游版本、commit 与 `wx.exe` SHA256；`toolkit version` / `check` / `selftest` 会校验。`toolkit check-update` 对比上游 main 的 `Cargo.toml` 版本。
+- **版本与完整性**：`UPSTREAM.json` 记录上游版本、commit 与 `wx.exe` SHA256；`toolkit bin` / `toolkit version` / `check` / `selftest` 会校验，并显示实际路径来源。`toolkit check-update` 对比上游 main 的 `Cargo.toml` 版本。
 - **权限收紧**：`refresh` 成功后会自动把 `all_keys.json` ACL 收紧为当前用户 / SYSTEM / Administrators；`check` 会提示过宽 ACL。
 - **daemon 首次查询才启动**：`daemon socket` 相关报错在第一次查询前属正常；无响应时 `scripts\wx-run.cmd daemon stop` 后任意查询会自动重启。
-- 运行时放在中文路径没问题；`wx` 与 `scripts\` 请保持在包内相对位置。
+- 运行时放在中文路径没问题；`scripts\` 请保持在包内相对位置。`wx.exe` 可在包内 `bin\`，也可按上文解析顺序放在外部路径（含空格的路径请用英文双引号）。
 
 ## 已知边界与坑
 
 - 只读本机数据库，不会从服务器或手机拉历史；更早记录没同步到这台电脑就查不到。
+- 包内 `bin\wx.exe` 约 10.4 MB；移除后请确保默认外部目录或显式配置的外部路径仍有同一版本 `wx.exe`，否则所有查询/自检会报路径错误。
 - `[语音]` / `[图片]` 只是占位文本，不是附件文件。需要附件走 `wx attachments` → `wx extract`；语音走 `wx media voice`。
 - V2 `.dat` 图片解码：Windows/macOS 自动；Linux 上游不支持。
 - 朋友圈只覆盖本地刷到过的帖子；公众号文章只覆盖本地 `biz_message_*.db` 分片。
@@ -141,6 +159,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <命�
 | 现象 | 动作 |
 |---|---|
 | `check` 显示未初始化 / 密钥校验失败 | `toolkit refresh`（先征得用户同意） |
+| `check` 提示 `wx.exe` 缺失或路径解析失败 | 运行 `toolkit bin` 查看检查过的路径；确认包内 `bin\wx.exe`、默认外部 `%USERPROFILE%\.wx-cli\bin\wx.exe`，或修正 `WX_EXTRACT_BIN` / `toolkit set-bin` |
 | `check` 提示 `wx.exe` 与 `UPSTREAM.json` SHA256 不一致 | 核对是否替换过二进制；同步更新 `UPSTREAM.json` 或放回正确版本 |
 | `check` 提示当前目录 `config.json` 覆盖默认配置 | 换到可信目录运行或删除该文件；必要时检查 `config.json` 内容 |
 | `check` 提示 `all_keys.json` ACL 过宽 | 运行 `toolkit refresh` 或手动收紧 ACL（仅当前用户/SYSTEM/Administrators） |

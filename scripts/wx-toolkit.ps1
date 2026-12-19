@@ -9,9 +9,11 @@
 #   ... timeline [-Top N] [-Since YYYY-MM-DD] [-Until YYYY-MM-DD] [-Type 类型] [-Offset N] [-After 游标]
 #   ... attachment-export -Chat "会话名" [-OutDir DIR] [-Kind image] [-Top N] [-Since YYYY-MM-DD] [-Until YYYY-MM-DD]
 #   ... version | check-update | selftest
+#   ... bin
+#   ... set-bin -BinPath "D:\tools\wx.exe"
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('check', 'accounts', 'use', 'refresh', 'export', 'favorites', 'timeline', 'attachment-export', 'version', 'check-update', 'selftest')]
+    [ValidateSet('check', 'accounts', 'use', 'refresh', 'export', 'favorites', 'timeline', 'attachment-export', 'version', 'check-update', 'selftest', 'bin', 'set-bin')]
     [string]$Action = 'check',
     [int]$Account = 0,
     [string]$DbDir = '',
@@ -27,15 +29,19 @@ param(
     [string]$After = '',
     [string]$Type = '',
     [string]$Query = '',
-    [string]$Kind = 'image'
+    [string]$Kind = 'image',
+    [string]$BinPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $SkillRoot = Split-Path -Parent $PSScriptRoot
-$Wx = Join-Path $SkillRoot 'bin\wx.exe'
+. (Join-Path $PSScriptRoot 'wx-locate.ps1')
+$WxInfo = Resolve-WxBinary -SkillRoot $SkillRoot
+$Wx = $WxInfo.Path
 $CliHome = Join-Path $env:USERPROFILE '.wx-cli'
+$BinConfigPath = Join-Path $CliHome 'wx-extract.json'
 $DefaultCfg = Join-Path $CliHome 'config.json'
 $UpstreamManifest = Join-Path $SkillRoot 'UPSTREAM.json'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -43,6 +49,11 @@ $Utf8Enc = [System.Text.Encoding]::UTF8
 
 function Write-Info([string]$msg) { Write-Host $msg }
 function Write-Bad([string]$msg) { Write-Host "[!] $msg" }
+
+function Get-WxMissingText {
+    if ($WxInfo -and $WxInfo.Error) { return $WxInfo.Error }
+    return "找不到 $Wx"
+}
 
 function Read-JsonFile([string]$path) {
     if (-not (Test-Path -LiteralPath $path)) { return $null }
@@ -150,7 +161,7 @@ function Clear-StaleDaemonLock {
 # 统一通过临时文件捕获 wx.exe 输出，避免管道被常驻 daemon 继承导致挂死。
 function Invoke-WxCapture([string[]]$ArgList, [int]$TimeoutSec = 120) {
     if (-not (Test-Path -LiteralPath $Wx)) {
-        return [pscustomobject]@{ ExitCode = -1; StdOut = ''; StdErr = "找不到 $Wx"; TimedOut = $false }
+        return [pscustomobject]@{ ExitCode = -1; StdOut = ''; StdErr = (Get-WxMissingText); TimedOut = $false }
     }
     Clear-StaleDaemonLock
     $argStr = ($ArgList | ForEach-Object { Quote-Arg ([string]$_) }) -join ' '
@@ -437,19 +448,21 @@ function Show-Check {
         $actualSha = Get-FileSha256 $Wx
         $expectedSha = $null
         if ($manifest -and $manifest.PSObject.Properties['binary_sha256']) { $expectedSha = [string]$manifest.binary_sha256 }
+        Write-Info ("[1] 运行时        wx.exe: {0}（来源: {1}；{2}）" -f $wxVer, $WxInfo.SourceLabel, $Wx)
         if ($expectedSha) {
             if ($actualSha -and $actualSha -eq $expectedSha) {
-                Write-Info ("[1] 运行时        wx.exe: {0}；SHA256 与 UPSTREAM.json 一致" -f $wxVer)
+                Write-Info ("                 SHA256 与 UPSTREAM.json 一致")
             } else {
-                Write-Info ("[1] 运行时        wx.exe: {0}；SHA256 不一致（实际 {1}）" -f $wxVer, $actualSha)
-                $problems.Add('bin/wx.exe 与 UPSTREAM.json 记录的 SHA256 不一致（可能被替换或未同步清单）')
+                Write-Info ("                 SHA256 不一致（实际 {0}）" -f $actualSha)
+                $problems.Add('wx.exe 与 UPSTREAM.json 记录的 SHA256 不一致（可能被替换或未同步清单）')
             }
         } else {
-            Write-Info ("[1] 运行时        wx.exe: {0}；UPSTREAM.json 缺少 binary_sha256" -f $wxVer)
+            Write-Info ("                 UPSTREAM.json 缺少 binary_sha256")
             $warnings.Add('UPSTREAM.json 缺少 binary_sha256，无法校验二进制完整性')
         }
     } else {
-        Write-Info ("[1] 运行时        wx.exe: 缺失 -> $Wx")
+        Write-Info ("[1] 运行时        wx.exe: 缺失 -> {0}（来源: {1}）" -f $Wx, $WxInfo.SourceLabel)
+        if ($WxInfo.Error) { Write-Info ("                 {0}" -f $WxInfo.Error) }
         $problems.Add('wx.exe 缺失')
     }
 
@@ -583,7 +596,7 @@ function Write-ConfigDbDir([string]$target) {
 }
 
 function Invoke-Refresh {
-    if (-not (Test-Path -LiteralPath $Wx)) { Write-Bad "找不到 $Wx"; return 2 }
+    if (-not (Test-Path -LiteralPath $Wx)) { Write-Bad (Get-WxMissingText); return 2 }
     $wxInfo = Get-WeixinInfo
     if (-not $wxInfo) { Write-Bad '微信未运行。请先启动并登录微信 4.x，再重跑 refresh。'; return 2 }
 
@@ -652,7 +665,7 @@ function Invoke-Use {
 
 function Invoke-Export {
     if (-not $Chat) { Write-Bad 'export 需要 -Chat "会话名"'; return 2 }
-    if (-not (Test-Path -LiteralPath $Wx)) { Write-Bad "找不到 $Wx"; return 2 }
+    if (-not (Test-Path -LiteralPath $Wx)) { Write-Bad (Get-WxMissingText); return 2 }
     $ext = switch ($Format) { 'markdown' { 'md' } 'txt' { 'txt' } 'json' { 'json' } 'yaml' { 'yaml' } default { 'md' } }
     if (-not $Out) {
         $safe = ($Chat -replace '[\\/:*?"<>|]', '_').Trim()
@@ -733,7 +746,7 @@ function Invoke-Timeline {
 
 function Invoke-AttachmentExport {
     if (-not $Chat) { Write-Bad 'attachment-export 需要 -Chat "会话名"'; return 2 }
-    if (-not (Test-Path -LiteralPath $Wx)) { Write-Bad "找不到 $Wx"; return 2 }
+    if (-not (Test-Path -LiteralPath $Wx)) { Write-Bad (Get-WxMissingText); return 2 }
     $safeChat = ($Chat -replace '[\\/:*?"<>|]', '_').Trim()
     if (-not $safeChat) { $safeChat = 'chat' }
     if ($safeChat.Length -gt 60) { $safeChat = $safeChat.Substring(0, 60) }
@@ -820,7 +833,9 @@ function Invoke-Version {
     Write-Info 'wx-extract · 版本与完整性'
     Write-Info ('=' * 62)
     Write-Info ("包根目录      : {0}" -f $SkillRoot)
+    Write-Info ("wx.exe 来源   : {0}" -f $WxInfo.SourceLabel)
     Write-Info ("wx.exe        : {0}" -f $(if ($wxOk) { $Wx } else { "缺失 -> $Wx" }))
+    if (-not $wxOk -and $WxInfo.Error) { Write-Info ("                {0}" -f $WxInfo.Error) }
     Write-Info ("wx 版本       : {0}" -f $(if ($wxVer) { $wxVer } else { '未知' }))
     if ($wxOk) {
         Write-Info ("wx.exe 大小   : {0} 字节" -f (Get-Item -LiteralPath $Wx).Length)
@@ -857,6 +872,73 @@ function Invoke-Version {
 
     if (-not $wxOk) { return 1 }
     if ($expectedSha -and $sha -and $sha -ne $expectedSha) { return 1 }
+    return 0
+}
+
+function Invoke-Bin {
+    $loc = Resolve-WxBinary -SkillRoot $SkillRoot
+    Write-Info ('=' * 62)
+    Write-Info 'wx-extract · wx.exe 路径解析'
+    Write-Info ('=' * 62)
+    Write-Info ("解析顺序      : 环境变量 WX_EXTRACT_BIN > 配置文件 {0} > 包内 {1} > 默认外部 {2}" -f $loc.ConfigPath, $loc.Bundled, $loc.DefaultExternal)
+    Write-Info ("当前来源      : {0}" -f $loc.SourceLabel)
+    Write-Info ("wx.exe 路径   : {0}" -f $loc.Path)
+    if ($loc.EnvVar) { Write-Info ("环境变量值    : {0}" -f $loc.EnvVar) }
+    if (-not $loc.Exists) {
+        if ($loc.Error) { Write-Bad $loc.Error }
+        return 1
+    }
+    $ver = Get-WxVersion
+    $sha = Get-FileSha256 $loc.Path
+    $size = (Get-Item -LiteralPath $loc.Path).Length
+    Write-Info ("wx 版本       : {0}" -f $(if ($ver) { $ver } else { '未知' }))
+    Write-Info ("文件大小      : {0} 字节（{1:N1} MB）" -f $size, ($size / 1MB))
+    Write-Info ("SHA256        : {0}" -f $sha)
+    $manifest = Read-JsonFile $UpstreamManifest
+    $expectedSha = $null
+    if ($manifest -and $manifest.PSObject.Properties['binary_sha256']) { $expectedSha = [string]$manifest.binary_sha256 }
+    if ($expectedSha) {
+        if ($sha -and $sha -eq $expectedSha) {
+            Write-Info '完整性        : OK（与 UPSTREAM.json 一致）'
+        } else {
+            Write-Info ("完整性        : 不一致（清单记录 {0}）" -f $expectedSha)
+            return 1
+        }
+    } else {
+        Write-Info '完整性        : 无法校验（缺少 binary_sha256）'
+    }
+    return 0
+}
+
+function Invoke-SetBin {
+    if (-not $BinPath) {
+        Write-Bad '用法: toolkit set-bin -BinPath "D:\tools\wx.exe"'
+        return 2
+    }
+    $p = $BinPath.Trim()
+    if ($p.Length -ge 2 -and (($p.StartsWith('"') -and $p.EndsWith('"')) -or ($p.StartsWith("'") -and $p.EndsWith("'")))) {
+        $p = $p.Substring(1, $p.Length - 2).Trim()
+    }
+    $p = [Environment]::ExpandEnvironmentVariables($p)
+    try { $p = [IO.Path]::GetFullPath($p) } catch { }
+    if (Test-Path -LiteralPath $p -PathType Container) {
+        Write-Bad "请填写 wx.exe 文件路径，不要填目录：$p"
+        return 2
+    }
+    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) {
+        Write-Bad "文件不存在：$p"
+        Write-Info '请先把 wx.exe 放到目标位置，再运行本命令。'
+        return 2
+    }
+    Write-JsonFile $BinConfigPath ([pscustomobject]@{ wx_exe = $p })
+    Write-Info ("已保存外部 wx.exe 路径到配置文件：{0}" -f $BinConfigPath)
+    Write-Info ("wx.exe: {0}" -f $p)
+    $envSet = ''
+    try { $envSet = [Environment]::GetEnvironmentVariable('WX_EXTRACT_BIN', 'Process') } catch { }
+    if (-not $envSet) { try { $envSet = [Environment]::GetEnvironmentVariable('WX_EXTRACT_BIN', 'User') } catch { } }
+    if (-not $envSet) { try { $envSet = [Environment]::GetEnvironmentVariable('WX_EXTRACT_BIN', 'Machine') } catch { } }
+    if ($envSet) { Write-Info '提示：当前已设置环境变量 WX_EXTRACT_BIN，它的优先级高于配置文件。' }
+    Write-Info '可运行 toolkit bin 或 toolkit version 查看实际生效路径与完整性。'
     return 0
 }
 
@@ -902,7 +984,7 @@ function Invoke-CheckUpdate {
     } catch { }
     Write-Info '结论：发现上游新版本。'
     Write-Info '  上游主开发仓（botiverse/wx-cli）为 private；请从 jackwener/wx-cli-again 的 Release 或源码构建获取新二进制，'
-    Write-Info '  然后更新 bin/wx.exe 与 UPSTREAM.json 的 upstream_version/upstream_commit/binary_sha256。'
+    Write-Info '  然后更新 wx.exe（包内 bin\wx.exe 或外部路径）与 UPSTREAM.json 的 upstream_version/upstream_commit/binary_sha256。'
     return 1
 }
 
@@ -914,6 +996,10 @@ function Invoke-Selftest {
     $ver = Get-WxVersion
     $verOk = $ver -and ($ver -match '^wx\s+\d+\.\d+\.\d+')
     $results.Add([pscustomobject]@{ Name = 'wx.exe 存在'; Ok = $wxOk; Detail = $(if ($wxOk) { $Wx } else { '缺失' }) })
+    $locOk = $wxOk -and $WxInfo.Exists -and $WxInfo.Path
+    $locDetail = "$($WxInfo.SourceLabel): $($WxInfo.Path)"
+    if ($WxInfo.Error) { $locDetail = $WxInfo.Error }
+    $results.Add([pscustomobject]@{ Name = 'wx.exe 路径解析'; Ok = [bool]$locOk; Detail = $locDetail })
     $results.Add([pscustomobject]@{ Name = 'wx --version 可运行'; Ok = [bool]$verOk; Detail = $(if ($ver) { $ver } else { '无输出' }) })
 
     # 2 完整性
@@ -1031,6 +1117,8 @@ switch ($Action) {
     'timeline' { exit (Invoke-Timeline) }
     'attachment-export' { exit (Invoke-AttachmentExport) }
     'version' { exit (Invoke-Version) }
+    'bin' { exit (Invoke-Bin) }
+    'set-bin' { exit (Invoke-SetBin) }
     'check-update' { exit (Invoke-CheckUpdate) }
     'selftest' { exit (Invoke-Selftest) }
 }

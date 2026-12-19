@@ -7,7 +7,9 @@
 - 平台：Windows 10/11 x64，PowerShell 5.1+，微信 4.x（4.0 / 4.1+ / 4.2.x）
 - 不适用：macOS、Linux、微信 3.x、云端或手机未同步数据
 - 上游：jackwener/wx-cli-again v0.6.4，commit 8999a6d624404c6870294446a31f3a44f991d23c
-- 二进制校验：bin/wx.exe 的 SHA256 记录在 UPSTREAM.json，可用 toolkit version / selftest 校验
+- 二进制校验：wx.exe 的 SHA256 记录在 UPSTREAM.json，可用 toolkit bin / version / selftest 校验
+- 体积说明：包内 bin/wx.exe 约 10.4 MB（免安装/离线/固定版本）；脚本与文档约 100 KB。原作者 Skill 约 700 KB 但不含二进制
+- wx.exe 外部路径：解析顺序 WX_EXTRACT_BIN 环境变量 > %USERPROFILE%\.wx-cli\wx-extract.json 的 wx_exe > 包内 bin\wx.exe > %USERPROFILE%\.wx-cli\bin\wx.exe；可把 wx.exe 移到默认外部目录，或用 toolkit set-bin -BinPath PATH 指定；toolkit bin 查看实际来源与校验
 - 许可证：Apache-2.0（封装层与上游一致）
 - 数据位置：只读本机 xwechat_files；配置与明文密钥位于 %USERPROFILE%\.wx-cli\
 - 网络行为：日常查询本地完成；仅 toolkit check-update 访问 raw.githubusercontent.com 读取上游版本号
@@ -43,6 +45,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 expor
 - 收藏 / 时间线：toolkit favorites / toolkit timeline
 - 图片附件批量导出：toolkit attachment-export -Chat "群名" -OutDir D:\out
 - 版本与完整性：toolkit version
+- 查看 wx.exe 路径与来源：toolkit bin
+- 指定外部 wx.exe：toolkit set-bin -BinPath "D:\tools\wx.exe"
 - 离线自测：toolkit selftest
 - 检查上游版本：toolkit check-update
 

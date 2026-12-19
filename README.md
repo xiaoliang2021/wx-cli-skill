@@ -15,8 +15,9 @@ Windows 10/11 x64 · 微信 4.x · PowerShell 5.1+ · Apache-2.0
 
 本仓库是上游 `wx-cli-again` 的 **Windows 封装层**，不重新实现微信数据库解密或查询逻辑：
 
-- `bin/wx.exe`：上游 Rust 二进制（v0.6.4），负责只读打开/查询本机微信 4.x 的 SQLCipher 数据库。
+- `bin/wx.exe`：上游 Rust 二进制（v0.6.4），负责只读打开/查询本机微信 4.x 的 SQLCipher 数据库；也可按需移到 Skill 目录外，见下文「把 wx.exe 放到 Skill 目录外」。
 - `scripts/wx-toolkit.ps1`：Windows PowerShell 5.1+ 封装脚本，提供自检、账号管理、密钥恢复、全量导出、收藏/时间线查询、图片附件批量导出、版本与离线自测。
+- `scripts/wx-locate.ps1`：定位 `wx.exe`（环境变量 / 配置文件 / 包内 / 默认外部目录）。
 - `SKILL.md`：给 AI Agent 使用的操作说明，包含标准工作流、命令速查、输出契约与安全约束。
 - `AGENTS.md` / `llms.txt`：给通用 AI Agent 与机器检索的最短入口和项目摘要。
 
@@ -55,6 +56,89 @@ scripts\wx-run.cmd sessions -n 50 --json
 
 相关文档：[SKILL.md](SKILL.md) · [AGENTS.md](AGENTS.md) · [llms.txt](llms.txt) · [UPSTREAM.json](UPSTREAM.json)
 
+## 为什么 Skill 体积较大？
+
+本仓库体积主要来自 `bin/wx.exe`（约 10.4 MB，10,433 KB）：它是上游 v0.6.4 编译好的 Windows Rust 二进制，内置 SQLCipher/OpenSSL/zstd 等依赖。脚本、文档、插图合计约 100 KB；`.git` 目录（约 4.7 MB）只是本地 Git 历史，不是 Skill 运行所需文件。
+
+把二进制放进包里的好处是：Windows 用户无需安装 Rust/npm，离线也能用，版本固定且可用 `UPSTREAM.json` 的 SHA256 校验；代价就是包变大。
+
+原作者仓库的 Skill 约 700 KB，因为它只包含 Rust 源码、安装脚本和 `SKILL.md`，不包含编译产物，首次使用时需要再通过 npm/Release/源码编译安装 `wx-cli`。两种方式各有取舍，本项目选择“开箱即用”。
+
+如果你介意体积，可以按下一节把 `wx.exe` 移出 Skill 目录，Skill 本身只剩约 100 KB 的脚本和文档。
+
+## 把 wx.exe 放到 Skill 目录外（可选）
+
+可以。脚本按以下顺序查找 `wx.exe`，找到即用：
+
+1. 环境变量 `WX_EXTRACT_BIN`（优先级最高）
+2. 配置文件 `%USERPROFILE%\.wx-cli\wx-extract.json` 中的 `wx_exe`
+3. Skill 目录内的 `bin\wx.exe`（默认）
+4. 默认外部目录 `%USERPROFILE%\.wx-cli\bin\wx.exe`
+
+> 如果你只是把 `bin\wx.exe` 复制出去，Skill 目录里还留着原文件，脚本仍会优先用包内那个；想真正移出，请「移动」或删除包内的 `bin\wx.exe`。
+
+### 方法一：移动到默认外部目录（小白推荐，无需配环境变量）
+
+1. 按 `Win + R`，输入 `%USERPROFILE%` 回车，打开你的用户目录（通常是 `C:\Users\你的用户名`）。
+2. 进入 `.wx-cli` 文件夹；没有就新建一个。再在 `.wx-cli` 里新建 `bin` 文件夹。
+3. 把 Skill 目录里的 `bin\wx.exe` **移动**到 `%USERPROFILE%\.wx-cli\bin\wx.exe`。
+4. 在 Skill 根目录打开 PowerShell，运行：
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 bin
+   ```
+
+   看到「当前来源：默认外部目录」「完整性：OK（与 UPSTREAM.json 一致）」即可。也可以运行 `toolkit version` 查看版本和 SHA256。
+
+### 方法二：放到任意目录，用环境变量指定
+
+假设你把 `wx.exe` 放在 `D:\tools\wx.exe`（请换成你的真实路径；路径必须写到 `wx.exe` 文件本身，不是文件夹）。
+
+**手动设置（图形界面）**
+
+1. 右键「此电脑」→「属性」→「高级系统设置」→「环境变量」。
+2. 在上方「用户变量」点「新建」：
+   - 变量名：`WX_EXTRACT_BIN`
+   - 变量值：`D:\tools\wx.exe`
+3. 一路点「确定」保存。
+4. 关闭并重新打开 WorkBuddy / Trae / 终端，让新环境变量生效。
+5. 在 Skill 根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 bin`，看到「当前来源：环境变量 WX_EXTRACT_BIN」和「完整性：OK」即可。
+
+**或者用命令行设置当前用户变量**
+
+```powershell
+setx WX_EXTRACT_BIN "D:\tools\wx.exe"
+```
+
+设置后重新打开终端/应用，再运行 `toolkit bin` 验证。路径有空格时保留双引号，例如：
+
+```powershell
+setx WX_EXTRACT_BIN "D:\My Tools\wx.exe"
+```
+
+### 方法三：让 Agent 帮你设置环境变量
+
+把下面这段话直接复制给你的 AI Agent（把路径改成你的真实路径）：
+
+> 请帮我把 `wx.exe` 放到 `D:\tools\wx.exe`，并把当前用户环境变量 `WX_EXTRACT_BIN` 设置为这个文件的完整路径；然后运行 `scripts\wx-toolkit.ps1 bin` 验证，确认来源是环境变量且 SHA256 一致。不要修改微信数据库，不要打印密钥。
+
+Agent 可能会执行 `setx WX_EXTRACT_BIN "D:\tools\wx.exe"`，或用 PowerShell 设置用户环境变量。设置完成后，如果应用没有立即识别，重启 WorkBuddy / Trae / 终端即可；`wx-extract` 的脚本也会直接读取当前用户环境变量，通常不用重启就能用 `toolkit bin` 验证。
+
+### 方法四：用配置文件指定（不想配环境变量）
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 set-bin -BinPath "D:\tools\wx.exe"
+```
+
+它会把路径写入 `%USERPROFILE%\.wx-cli\wx-extract.json`，之后脚本自动使用；`toolkit bin` 可查看当前生效来源。注意：环境变量 `WX_EXTRACT_BIN` 的优先级高于配置文件。
+
+### 注意事项
+
+- 必须指向 `wx.exe` 文件，不要只填目录；命令行里路径有空格时用英文双引号包住。
+- 不要使用来历不明的 `wx.exe`；移动后运行 `toolkit bin` / `toolkit version` / `toolkit selftest`，确认 SHA256 与 `UPSTREAM.json` 一致。
+- 外部 `wx.exe` 不会随 Skill 自动升级；升级时手动替换文件，并同步更新 `UPSTREAM.json` 的版本/commit/SHA256（或换回同版本文件）。
+- 如果路径配错，脚本会报错并列出已检查的位置；改回正确路径，或删除 `%USERPROFILE%\.wx-cli\wx-extract.json` / 清除环境变量即可恢复默认。
+
 ## 流程与架构示意
 
 ![Agent 安装与使用流程](docs/assets/workflow.svg)
@@ -81,7 +165,7 @@ scripts\wx-run.cmd sessions -n 50 --json
 
 ### 代码来源
 
-- `bin/wx.exe` 来自公开仓库 [jackwener/wx-cli-again](https://github.com/jackwener/wx-cli-again) 的 v0.6.4（commit `8999a6d624404c6870294446a31f3a44f991d23c`），本仓库未对其做二次修改。其大小、SHA256 记录在 `UPSTREAM.json`，可用 `toolkit version` / `toolkit selftest` 核对。
+- `bin/wx.exe` 来自公开仓库 [jackwener/wx-cli-again](https://github.com/jackwener/wx-cli-again) 的 v0.6.4（commit `8999a6d624404c6870294446a31f3a44f991d23c`），本仓库未对其做二次修改。其大小、SHA256 记录在 `UPSTREAM.json`，可用 `toolkit bin` / `toolkit version` / `toolkit selftest` 核对。若按上文把 `wx.exe` 移到外部目录，仍应保持同一版本并通过 SHA256 校验。
 - `scripts/wx-toolkit.ps1`、`scripts/wx-run.ps1`、`SKILL.md` 为本仓库封装层，文本可审计；封装层同样采用 Apache-2.0。
 - 本仓库不是上游官方仓库，也不代表上游作者对封装层的背书；封装层的问题请在本仓库反馈，上游核心问题请反馈至上游。
 
@@ -90,8 +174,9 @@ scripts\wx-run.cmd sessions -n 50 --json
 - 运行时依赖 Windows 10/11 x64 与 PowerShell 5.1+；封装脚本不依赖第三方 PowerShell 模块。
 - `wx.exe` 为原生 Rust 二进制，内置 SQLCipher/OpenSSL 等依赖，其安全性与缺陷风险继承自上游版本。本仓库无法保证二进制绝对无缺陷；建议锁定版本、核对 SHA256，并关注上游更新。
 - 上游主开发仓（`botiverse/wx-cli`）为 private，公开镜像/Release 可能滞后；本仓库不使用 npm 上的旧包，升级需手动替换 `bin/wx.exe` 并同步 `UPSTREAM.json`。
-- 本仓库未对二进制做额外代码签名；下载/克隆后请以 `UPSTREAM.json` 的 SHA256 为准进行校验。
+- 本仓库未对二进制做额外代码签名；下载/克隆后请以 `UPSTREAM.json` 的 SHA256 为准进行校验。若使用外部 `wx.exe`，请只使用可信来源文件，并用 `toolkit bin` 确认校验一致；外部文件不会被自动更新或校验兜底。
 - 封装脚本不会自动升级二进制；`check-update` 仅通过 HTTPS 读取上游 `Cargo.toml` 的版本号进行对比，不下载或执行远程文件。
+- 显式指定外部路径时（环境变量或配置文件），如果路径无效脚本会直接报错，不会悄悄回退到其他二进制。
 
 ### 数据与密钥安全
 
@@ -113,8 +198,9 @@ scripts\wx-run.cmd sessions -n 50 --json
 
 ```text
 .
-├── bin/wx.exe               # 上游 Rust 二进制（v0.6.4，SHA256 见 UPSTREAM.json）
+├── bin/wx.exe               # 上游 Rust 二进制（v0.6.4，SHA256 见 UPSTREAM.json；可移到外部目录）
 ├── scripts/wx-toolkit.ps1   # Windows PowerShell 5.1+ 封装脚本
+├── scripts/wx-locate.ps1    # wx.exe 路径解析（环境变量 / 配置文件 / 包内 / 默认外部目录）
 ├── scripts/wx-run.ps1       # 静默透传 wx.exe：清理失效 daemon 锁
 ├── scripts/wx-run.cmd       # wx-run.ps1 的命令行入口
 ├── SKILL.md                 # 给 Agent 的使用说明与安全约束
@@ -143,7 +229,9 @@ scripts\wx-run.cmd sessions -n 50 --json
 | `favorites [-Query 词] [-Type text\|image\|article\|card\|video] [-Top N]` | 查询收藏，输出 JSON |
 | `timeline [-Top N] [-Since] [-Until] [-Type] [-Offset] [-After]` | 跨会话时间线，输出 JSON |
 | `attachment-export -Chat "会话名" [-OutDir DIR] [-Kind image] [-Top N]` | 列出图片附件并逐个解密导出，按实际格式命名 |
-| `version` | 显示 wx 版本、SHA256、上游版本/commit、配置路径并校验完整性 |
+| `version` | 显示 wx 版本、实际路径/来源、SHA256、上游版本/commit、配置路径并校验完整性 |
+| `bin` | 显示 `wx.exe` 解析顺序、当前来源/路径、版本、大小与 SHA256 校验 |
+| `set-bin -BinPath PATH` | 把外部 `wx.exe` 路径写入 `%USERPROFILE%\.wx-cli\wx-extract.json`（环境变量优先级更高） |
 | `check-update` | 读取上游 main 的 `Cargo.toml` 版本并对比（0=最新，1=有更新，2=网络/解析失败） |
 | `selftest` | 离线自测：二进制、子命令、`doctor --json`、PBKDF2/HMAC 测试向量、账号扫描 |
 
@@ -153,8 +241,8 @@ scripts\wx-run.cmd sessions -n 50 --json
 
 ## 版本与升级
 
-- `UPSTREAM.json` 记录上游版本、commit 与 `bin/wx.exe` 的 SHA256；`check`、`version`、`selftest` 会校验一致性。
-- 升级时从上游 Release 或源码构建获取新二进制，替换 `bin/wx.exe` 后同步更新 `UPSTREAM.json` 的 `upstream_version`、`upstream_commit`、`binary_size`、`binary_sha256`。
+- `UPSTREAM.json` 记录上游版本、commit 与 `wx.exe` 的 SHA256；`check`、`bin`、`version`、`selftest` 会校验一致性。
+- 升级时从上游 Release 或源码构建获取新二进制，替换当前生效的 `wx.exe`（包内 `bin\wx.exe` 或外部路径），再同步更新 `UPSTREAM.json` 的 `upstream_version`、`upstream_commit`、`binary_size`、`binary_sha256`；用 `toolkit bin` 确认来源与校验结果。
 - 可用 `toolkit check-update` 检查上游 main 版本是否领先；该命令只读取版本号，不会自动下载或替换二进制。
 
 ## 已知上游问题（建议向上游反馈）
@@ -168,6 +256,14 @@ scripts\wx-run.cmd sessions -n 50 --json
 ### 这个项目能做什么？
 
 查询和导出本机微信 4.x 的本地数据：会话、未读/新消息、聊天记录、全库搜索、联系人、群成员与群昵称、收藏、朋友圈、公众号文章、图片附件与语音；也可以把仓库地址交给 AI Agent，由 Agent 按 `SKILL.md` 完成安装、自检、配置与查询。
+
+### 为什么 Skill 有 10 MB 多？
+
+主要是包内自带了约 10.4 MB 的上游 `wx.exe`，换来免安装、离线可用和版本固定；脚本与文档本身约 100 KB。原作者 Skill 体积小是因为不含二进制、首次需另行安装。详见上文「为什么 Skill 体积较大？」。
+
+### 可以把 wx.exe 移出 Skill 目录吗？
+
+可以。最简单是把 `wx.exe` 移动到 `%USERPROFILE%\.wx-cli\bin\wx.exe`，无需配环境变量；也可以放到任意目录后设置 `WX_EXTRACT_BIN`，或运行 `toolkit set-bin -BinPath "D:\tools\wx.exe"`。详细小白步骤见上文「把 wx.exe 放到 Skill 目录外（可选）」，用 `toolkit bin` 查看当前实际生效路径与 SHA256 校验。
 
 ### 支持哪些系统和微信版本？
 
@@ -203,6 +299,7 @@ scripts\wx-run.cmd sessions -n 50 --json
 
 - Platform: Windows 10/11 x64, PowerShell 5.1+, WeChat 4.x
 - Local-first: read-only local databases, no cloud upload, no telemetry
+- Binary size: the bundled upstream `wx.exe` is about 10.4 MB; scripts and docs are about 100 KB. You can move `wx.exe` to `%USERPROFILE%\.wx-cli\bin\wx.exe` or set `WX_EXTRACT_BIN` to keep the Skill directory small (see the Chinese guide above).
 - Agent entry: give the repository URL to your agent and ask it to follow `SKILL.md`
 - Machine-readable summary: [llms.txt](llms.txt)
 - License: Apache-2.0
