@@ -1,4 +1,4 @@
-# wx-cli-skill
+# wechat-local-kit
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4.svg)](#已知限制)
@@ -41,7 +41,7 @@ Windows 10/11 x64 · 微信 4.x · PowerShell 5.1+ · Apache-2.0
 
 把仓库地址发给自己的 AI Agent，让它按仓库里的 `SKILL.md` 完成安装与配置：
 
-https://github.com/xiaoliang2021/wx-cli-skill
+https://github.com/xiaoliang2021/wechat-local-kit
 
 Agent 会自行完成克隆、自检、取钥与查询/导出；首次取钥前需你确认。仓库不包含密钥。
 
@@ -199,7 +199,7 @@ scripts\wx-run.cmd sessions -n 50 --json
 
 ## English Overview
 
-**wx-cli-skill** is a Windows 10/11 portable toolkit and AI agent skill for querying and exporting local WeChat 4.x data: chat history, sessions, unread/new messages, full-text search, contacts, group members, favorites, Moments, official account articles, image attachments and voice. It wraps the open-source [jackwener/wx-cli-again](https://github.com/jackwener/wx-cli-again) v0.6.4 binary (Apache-2.0) with a PowerShell toolkit and `SKILL.md` / `AGENTS.md` instructions, so an AI agent can install, verify and use it from a repository URL.
+**wechat-local-kit** is a Windows 10/11 portable toolkit and AI agent skill for querying and exporting local WeChat 4.x data: chat history, sessions, unread/new messages, full-text search, contacts, group members, favorites, Moments, official account articles, image attachments and voice. It wraps the open-source [jackwener/wx-cli-again](https://github.com/jackwener/wx-cli-again) v0.6.4 binary (Apache-2.0) with a PowerShell toolkit and `SKILL.md` / `AGENTS.md` instructions, so an AI agent can install, verify and use it from a repository URL.
 
 - Platform: Windows 10/11 x64, PowerShell 5.1+, WeChat 4.x
 - Local-first: read-only local databases, no cloud upload, no telemetry
