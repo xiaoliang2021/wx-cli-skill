@@ -88,7 +88,7 @@ scripts\wx-run.cmd sessions -n 50 --json
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 bin
    ```
 
-   看到「当前来源：默认外部目录」「完整性：OK（与 UPSTREAM.json 一致）」即可。也可以运行 `toolkit version` 查看版本和 SHA256。
+   看到「当前来源：默认外部目录」「完整性：OK（与 UPSTREAM.json 一致）」即可。把命令里的 `bin` 换成 `version` 可查看版本和 SHA256。
 
 ### 方法二：放到任意目录，用环境变量指定
 
@@ -120,7 +120,7 @@ setx WX_EXTRACT_BIN "D:\My Tools\wx.exe"
 
 把下面这段话直接复制给你的 AI Agent（把路径改成你的真实路径）：
 
-> 请帮我把 `wx.exe` 放到 `D:\tools\wx.exe`，并把当前用户环境变量 `WX_EXTRACT_BIN` 设置为这个文件的完整路径；然后运行 `scripts\wx-toolkit.ps1 bin` 验证，确认来源是环境变量且 SHA256 一致。不要修改微信数据库，不要打印密钥。
+> 请帮我把 `wx.exe` 放到 `D:\tools\wx.exe`，并把当前用户环境变量 `WX_EXTRACT_BIN` 设置为这个文件的完整路径；然后在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 bin` 验证，确认来源是环境变量且 SHA256 一致。不要修改微信数据库，不要打印密钥。
 
 Agent 可能会执行 `setx WX_EXTRACT_BIN "D:\tools\wx.exe"`，或用 PowerShell 设置用户环境变量。设置完成后，如果应用没有立即识别，重启 WorkBuddy / Trae / 终端即可；`wx-extract` 的脚本也会直接读取当前用户环境变量，通常不用重启就能用 `toolkit bin` 验证。
 
@@ -135,7 +135,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 set-b
 ### 注意事项
 
 - 必须指向 `wx.exe` 文件，不要只填目录；命令行里路径有空格时用英文双引号包住。
-- 不要使用来历不明的 `wx.exe`；移动后运行 `toolkit bin` / `toolkit version` / `toolkit selftest`，确认 SHA256 与 `UPSTREAM.json` 一致。
+- 不要使用来历不明的 `wx.exe`；移动后在仓库根目录运行 `bin` / `version` / `selftest`（完整命令：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 <子命令>`），确认 SHA256 与 `UPSTREAM.json` 一致。
 - 外部 `wx.exe` 不会随 Skill 自动升级；升级时手动替换文件，并同步更新 `UPSTREAM.json` 的版本/commit/SHA256（或换回同版本文件）。
 - 如果路径配错，脚本会报错并列出已检查的位置；改回正确路径，或删除 `%USERPROFILE%\.wx-cli\wx-extract.json` / 清除环境变量即可恢复默认。
 
