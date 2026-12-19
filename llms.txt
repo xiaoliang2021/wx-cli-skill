@@ -1,4 +1,4 @@
-# wechat-local-kit
+# wx-extract
 
 > Windows 10/11 微信 4.x 本地数据查询/导出工具与 AI Agent Skill。支持查看、搜索和导出本机微信聊天记录、会话、联系人、群成员、收藏、朋友圈、公众号文章、图片附件与语音；基于上游 jackwener/wx-cli-again v0.6.4（Apache-2.0）封装。
 
@@ -17,12 +17,12 @@
 
 ## 文档索引
 
-- [README.md](https://github.com/xiaoliang2021/wechat-local-kit/blob/main/README.md)：项目简介、安装流程、与上游差异、安全性说明、FAQ、English Overview
-- [SKILL.md](https://github.com/xiaoliang2021/wechat-local-kit/blob/main/SKILL.md)：Agent 操作说明、命令速查、输出契约、安全约束与失效速查
-- [AGENTS.md](https://github.com/xiaoliang2021/wechat-local-kit/blob/main/AGENTS.md)：通用 AI Agent 最短路径与硬性约束
-- [UPSTREAM.json](https://github.com/xiaoliang2021/wechat-local-kit/blob/main/UPSTREAM.json)：上游版本、commit、二进制大小与 SHA256
-- [CHANGELOG.md](https://github.com/xiaoliang2021/wechat-local-kit/blob/main/CHANGELOG.md)：封装层变更记录
-- [LICENSE](https://github.com/xiaoliang2021/wechat-local-kit/blob/main/LICENSE)：Apache-2.0
+- [README.md](https://github.com/xiaoliang2021/wx-extract/blob/main/README.md)：项目简介、安装流程、与上游差异、安全性说明、FAQ、English Overview
+- [SKILL.md](https://github.com/xiaoliang2021/wx-extract/blob/main/SKILL.md)：Agent 操作说明、命令速查、输出契约、安全约束与失效速查
+- [AGENTS.md](https://github.com/xiaoliang2021/wx-extract/blob/main/AGENTS.md)：通用 AI Agent 最短路径与硬性约束
+- [UPSTREAM.json](https://github.com/xiaoliang2021/wx-extract/blob/main/UPSTREAM.json)：上游版本、commit、二进制大小与 SHA256
+- [CHANGELOG.md](https://github.com/xiaoliang2021/wx-extract/blob/main/CHANGELOG.md)：封装层变更记录
+- [LICENSE](https://github.com/xiaoliang2021/wx-extract/blob/main/LICENSE)：Apache-2.0
 
 ## 快速开始
 

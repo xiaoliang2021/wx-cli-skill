@@ -1,9 +1,9 @@
 ---
-name: wechat-local-kit
+name: wx-extract
 description: "从本机微信 4.x 数据库查询/导出聊天记录、会话、联系人、群成员、收藏、跨会话时间线、朋友圈、公众号文章与图片附件（Windows 版，含密钥自检、账号切换与一键恢复）。用户提到查微信聊天记录、导出某人的消息、微信搜索、会话列表、微信密钥失效/刷新、微信升级后读不了数据时使用。"
 ---
 
-# wechat-local-kit（Windows · 微信 4.x 本地数据工具包）
+# wx-extract（Windows · 微信 4.x 本地数据工具包）
 
 ## 这是什么
 
@@ -22,7 +22,7 @@ description: "从本机微信 4.x 数据库查询/导出聊天记录、会话、
 - 微信联系人 / 群成员 / 群昵称
 - 微信收藏 / 朋友圈 / 公众号文章 / 图片附件 / 语音
 - 微信 4.x 本地数据库 / 密钥失效 / 刷新密钥 / 换电脑 / 微信升级后读不了数据
-- wechat history / export / search / contacts / favorites / wechat-local-kit
+- wechat history / export / search / contacts / favorites / wx-extract
 
 ## 定位包目录
 

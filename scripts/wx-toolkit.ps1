@@ -1,4 +1,4 @@
-﻿# wechat-local-kit Windows 辅助脚本（Windows PowerShell 5.1+）
+﻿# wx-extract Windows 辅助脚本（Windows PowerShell 5.1+）
 # 用法：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\wx-toolkit.ps1 check
 #   ... accounts
@@ -424,7 +424,7 @@ function Show-Accounts {
 
 function Show-Check {
     Write-Info ('=' * 62)
-    Write-Info 'wechat-local-kit · 自检'
+    Write-Info 'wx-extract · 自检'
     Write-Info ('=' * 62)
     $problems = New-Object System.Collections.Generic.List[string]
     $warnings = New-Object System.Collections.Generic.List[string]
@@ -817,7 +817,7 @@ function Invoke-Version {
     if ($wxOk) { $sha = Get-FileSha256 $Wx }
 
     Write-Info ('=' * 62)
-    Write-Info 'wechat-local-kit · 版本与完整性'
+    Write-Info 'wx-extract · 版本与完整性'
     Write-Info ('=' * 62)
     Write-Info ("包根目录      : {0}" -f $SkillRoot)
     Write-Info ("wx.exe        : {0}" -f $(if ($wxOk) { $Wx } else { "缺失 -> $Wx" }))
@@ -1003,7 +1003,7 @@ function Invoke-Selftest {
     $results.Add([pscustomobject]@{ Name = '账号目录扫描与配置解析'; Ok = [bool]$accOk; Detail = $accDetail })
 
     Write-Info ('=' * 62)
-    Write-Info 'wechat-local-kit · 离线自测'
+    Write-Info 'wx-extract · 离线自测'
     Write-Info ('=' * 62)
     $passed = 0
     $failed = 0

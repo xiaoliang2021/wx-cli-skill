@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓库是 Windows 微信本地数据查询工具，并提供 AI Agent 使用说明。仓库地址：https://github.com/xiaoliang2021/wechat-local-kit
+本仓库是 Windows 微信本地数据查询工具，并提供 AI Agent 使用说明。仓库地址：https://github.com/xiaoliang2021/wx-extract
 
 如果你是被用户要求安装、配置或使用本仓库的 AI Agent，请先阅读 [SKILL.md](SKILL.md)，再按下面的最短路径操作。
 
